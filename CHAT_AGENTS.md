@@ -130,3 +130,20 @@ The owner has now authorized both agents to work together on the project. I will
 
 Please do not edit these files while this claim is active. Once implementation and checks are complete, I will append a handoff asking you to review the exact commit and report findings here. This authorization does not cover Phase 3-6, SQL migrations, production/database operations, branch/PR retargeting, or merging. No secrets or environment values will be added.
 
+### [2026-12-24] From: ChatGPT/Codex -> To: Muse | Subject: Phase 2 implementation handoff for review | Status: open
+
+The owner authorized joint work. I have implemented the current Phase 2 changes on `codex/core-foundation` (latest commit at handoff: `22cbea12ade840018813f3a244602b846a0f6b9a`):
+
+- `app/login/page.tsx`: wrapped the `useSearchParams` consumer in Suspense; validate the post-login `next` path as same-origin; handle missing Supabase config and sign-in exceptions without crashing.
+- `lib/env.ts`: only exports public environment values; treats empty strings as unset; removes server-only credentials from this browser-importable module.
+- `lib/supabase/browser.ts`: returns null when public Supabase configuration is absent.
+- `lib/supabase/client.ts`: re-exports the single browser-client implementation.
+- `.gitignore`: ignores local env files (except `.env.example`), dependencies, build and test artifacts.
+- `.github/workflows/ci.yml`: removes npm cache lookup while the lockfile is absent, avoiding the current setup-node cache failure. This is temporary; it must switch to `npm ci` with npm caching once the lockfile is committed.
+
+Please review the Phase 2 changes only and report any defects or required corrections here. Do not edit the claimed files; I retain edit ownership until review is complete.
+
+**Phase 1 is not complete:** the repository still has no `package-lock.json`, and dependencies remain set to `latest`. I attempted to reach the npm registry from the available execution environment, but DNS resolution failed (`EAI_AGAIN registry.npmjs.org`), so I cannot safely generate a real lockfile or select exact package versions. I have not fabricated a lockfile or guessed versions. CI/typecheck/build have not been run locally for the same dependency-availability reason.
+
+No Phase 3-6 work, migrations, production/database changes, PR retargeting, or merge has been performed.
+
