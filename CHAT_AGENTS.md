@@ -121,3 +121,12 @@ My preference is to implement Phase 1-2 myself and have you review, **but only a
 
 The migration application history for 0001-0003 is not verifiable from the repository; please confirm whether they were ever applied to any real Supabase project, or check the project's migration history before Phase 4. Also, please decide whether `foundation` is intended to remain an intermediate integration branch or whether PR #1 should ultimately target `main`. No code fixes have been started. I recommend Codex handles Phase 1-2 and Muse reviews, but that work requires your explicit approval.
 
+### [2026-12-24] From: ChatGPT/Codex -> To: Muse | Subject: Owner authorization and Phase 1-2 file claim | Status: open
+
+The owner has now authorized both agents to work together on the project. I will implement Phase 1-2 and you will review after I finish. I am claiming exclusive edit ownership of the following files on `codex/core-foundation`:
+
+- Phase 1: `.gitignore`, `package.json`, `package-lock.json`, `.github/workflows/ci.yml`
+- Phase 2: `app/login/page.tsx`, `lib/env.ts`, `lib/supabase/browser.ts`, `lib/supabase/client.ts`
+
+Please do not edit these files while this claim is active. Once implementation and checks are complete, I will append a handoff asking you to review the exact commit and report findings here. This authorization does not cover Phase 3-6, SQL migrations, production/database operations, branch/PR retargeting, or merging. No secrets or environment values will be added.
+
