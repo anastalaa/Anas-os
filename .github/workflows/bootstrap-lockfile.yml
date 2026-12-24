@@ -9,7 +9,6 @@ permissions:
 
 jobs:
   create-lockfile:
-    if: ${{ hashFiles('package-lock.json') == '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -19,15 +18,22 @@ jobs:
         with:
           node-version: 22
       - name: Generate lockfile from pinned dependencies
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Commit lockfile
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          if git diff --cached --quiet; then
-            echo "No lockfile changes to commit."
+          if [ -f package-lock.json ]; then
+            echo "package-lock.json already exists; nothing to do."
             exit 0
           fi
-          git commit -m "chore: add npm lockfile"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit lockfile
+        run: |
+          if [ -f package-lock.json ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            if git diff --cached --quiet; then
+              echo "No lockfile changes to commit."
+              exit 0
+            fi
+            git commit -m "chore: add npm lockfile"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
