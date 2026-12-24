@@ -7,7 +7,7 @@ on:
     branches: [main, foundation]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -23,6 +23,18 @@ jobs:
       # Switch to npm ci and enable setup-node caching when package-lock.json exists.
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Commit generated lockfile on the feature branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/core-foundation'
+        run: |
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "Lockfile is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: add npm lockfile"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
       - name: Export generated lockfile temporarily
         uses: actions/upload-artifact@v4
         with:
