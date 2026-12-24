@@ -1,10 +1,24 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { Suspense, type FormEvent, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
-export default function LoginPage() {
+function getSafeNextPath(candidate: string | null) {
+  if (!candidate || !candidate.startsWith("/") || candidate.startsWith("//") || candidate.includes("\\")) {
+    return "/dashboard";
+  }
+
+  try {
+    const destination = new URL(candidate, window.location.origin);
+    if (destination.origin !== window.location.origin) return "/dashboard";
+    return destination.pathname + destination.search + destination.hash;
+  } catch {
+    return "/dashboard";
+  }
+}
+
+function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
@@ -17,26 +31,30 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
 
-    const supabase = createSupabaseBrowserClient();
-    if (!supabase) {
-      setError("Supabase is not configured for this environment.");
+    try {
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) {
+        setError("Supabase is not configured for this environment.");
+        return;
+      }
+
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (signInError) {
+        setError(signInError.message);
+        return;
+      }
+
+      router.replace(getSafeNextPath(searchParams.get("next")));
+      router.refresh();
+    } catch {
+      setError("Unable to sign in. Check the Supabase configuration and try again.");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (signInError) {
-      setError(signInError.message);
-      setLoading(false);
-      return;
-    }
-
-    router.replace(searchParams.get("next") || "/dashboard");
-    router.refresh();
   }
 
   return (
@@ -87,6 +105,14 @@ export default function LoginPage() {
         </form>
       </section>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<main style={{ minHeight: "100vh", display: "grid", placeItems: "center" }}>Loading sign-in…</main>}>
+      <LoginForm />
+    </Suspense>
   );
 }
 
