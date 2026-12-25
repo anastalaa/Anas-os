@@ -62,12 +62,10 @@ export default function AcceptInvitationPage() {
   }
 
   return (
-    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }}>
-      <section style={{ width: "100%", maxWidth: 480, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 20, padding: 28 }}>
-        <p style={{ color: "var(--accent)", letterSpacing: "0.12em", fontSize: 12, fontWeight: 700 }}>
-          ANAS OS
-        </p>
-        <h1 style={{ margin: "12px 0 8px", fontSize: 30 }}>Workspace invitation</h1>
+    <main className="shell" style={{ display: "grid", placeItems: "center" }}>
+      <section className="glass glass-panel" style={{ width: "100%", maxWidth: 480, padding: 36 }}>
+        <p className="eyebrow">ANAS OS · Private · Invite-only</p>
+        <h1 className="display-serif" style={{ margin: "16px 0 10px", fontSize: 40, lineHeight: 1.05 }}>Workspace invitation</h1>
 
         {!checked ? (
           <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Checking your session…</p>
@@ -81,14 +79,7 @@ export default function AcceptInvitationPage() {
             <p>
               <Link
                 href={`/login?next=${encodeURIComponent(pathname)}`}
-                style={{
-                  display: "inline-block",
-                  background: "var(--accent)",
-                  color: "var(--accent-foreground, #14100a)",
-                  borderRadius: 10,
-                  padding: "12px 18px",
-                  fontWeight: 700,
-                }}
+                className="btn-gold"
               >
                 Sign in to accept
               </Link>
@@ -108,16 +99,7 @@ export default function AcceptInvitationPage() {
               type="button"
               disabled={accepting}
               onClick={() => void handleAccept()}
-              style={{
-                border: 0,
-                borderRadius: 10,
-                padding: "12px 18px",
-                fontWeight: 700,
-                cursor: "pointer",
-                background: "var(--accent)",
-                color: "var(--accent-foreground, #14100a)",
-                marginTop: 12,
-              }}
+              className="btn-gold" style={{ marginTop: 12, cursor: "pointer" }}
             >
               {accepting ? "Accepting…" : "Accept invitation"}
             </button>

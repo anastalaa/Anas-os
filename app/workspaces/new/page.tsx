@@ -86,12 +86,10 @@ export default function NewWorkspacePage() {
   }
 
   return (
-    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }}>
-      <section style={{ width: "100%", maxWidth: 520, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 20, padding: 28 }}>
-        <p style={{ color: "var(--accent)", letterSpacing: "0.12em", fontSize: 12, fontWeight: 700 }}>
-          ANAS OS
-        </p>
-        <h1 style={{ margin: "12px 0 8px", fontSize: 30 }}>Create workspace</h1>
+    <main className="shell" style={{ display: "grid", placeItems: "center" }}>
+      <section className="glass glass-panel" style={{ width: "100%", maxWidth: 520, padding: 36 }}>
+        <p className="eyebrow">ANAS OS · Private · Invite-only</p>
+        <h1 className="display-serif" style={{ margin: "16px 0 10px", fontSize: 40, lineHeight: 1.05 }}>Create workspace</h1>
         <p style={{ color: "var(--muted)", lineHeight: 1.5 }}>
           A workspace is a private boundary for data and permissions. You will
           be its owner; nobody else gets access until you invite them.
@@ -180,18 +178,19 @@ const inputStyle = {
   width: "100%",
   boxSizing: "border-box" as const,
   border: "1px solid var(--border)",
-  borderRadius: 10,
-  padding: "12px 14px",
-  background: "var(--background)",
+  borderRadius: 14,
+  padding: "13px 15px",
+  background: "rgba(10, 15, 22, 0.55)",
   color: "inherit",
 };
 
 const buttonStyle = {
-  border: 0,
-  borderRadius: 10,
-  padding: "12px 16px",
+  border: "1px solid rgba(255, 236, 196, 0.65)",
+  borderRadius: 999,
+  padding: "13px 20px",
   fontWeight: 700,
   cursor: "pointer",
-  background: "var(--accent)",
+  background: "linear-gradient(160deg, #f8d89c, #c68e46)",
+  boxShadow: "0 14px 34px rgba(198, 142, 70, 0.34), inset 0 1px 0 rgba(255,255,255,0.75)",
   color: "var(--accent-foreground, #14100a)",
 };
