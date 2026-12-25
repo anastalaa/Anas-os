@@ -1,22 +1,243 @@
+/* ANAS OS design system: Midnight Command x Golden Hour x Industrial,
+   rendered in liquid glass. See docs/design/LIQUID_GLASS_DESIGN_SYSTEM.md. */
+
 * { box-sizing: border-box; }
 
 :root {
   color-scheme: dark;
-  --background: #0b0d10;
-  --surface: #12161b;
-  --border: #242a31;
-  --text: #f4f6f8;
-  --muted: #9aa4af;
-  --accent: #d6a85f;
-  --accent-foreground: #14100a;
-  --danger: #f97066;
+
+  /* Legacy token names kept: existing inline styles across modules read
+     these, so updating the values restyles the whole app at once. */
+  --background: #0d1219;
+  --surface: rgba(255, 255, 255, 0.055);
+  --border: rgba(255, 255, 255, 0.14);
+  --text: #f7f9fb;
+  --muted: #b9c4d1;
+  --accent: #eec47c;
+  --accent-foreground: #1e1508;
+  --danger: #fc8c80;
+
+  /* Liquid glass tokens */
+  --glass-fill: rgba(255, 255, 255, 0.06);
+  --glass-fill-strong: rgba(255, 255, 255, 0.1);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.32);
+  --glass-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+  --glass-blur: blur(22px) saturate(160%);
+  --gold: #eec47c;
+  --gold-deep: #c68e46;
+  --terracotta: #f09668;
+  --olive: #b2c884;
+  --teal: #6fc3d8;
+  --success: #5eeaaa;
+  --radius-panel: 28px;
+  --radius-card: 22px;
+  --radius-pill: 999px;
+
+  --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-grotesk: var(--font-space-grotesk), var(--font-sans);
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 html, body { margin: 0; min-height: 100%; }
+
 body {
-  background: var(--background);
   color: var(--text);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(900px 620px at 88% -8%, rgba(232, 170, 80, 0.34), transparent 62%),
+    radial-gradient(820px 640px at -10% 22%, rgba(196, 96, 56, 0.3), transparent 62%),
+    radial-gradient(760px 560px at 68% 46%, rgba(44, 110, 140, 0.26), transparent 64%),
+    radial-gradient(980px 700px at 42% 112%, rgba(96, 122, 64, 0.3), transparent 64%),
+    linear-gradient(160deg, #101826 0%, #0d1219 46%, #1a130e 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
 }
+
 button, input, textarea, select { font: inherit; }
 a { color: inherit; text-decoration: none; }
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ---------- Liquid glass surfaces ---------- */
+
+.glass {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.035) 55%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+.glass-panel {
+  border-radius: var(--radius-panel);
+}
+
+.glass-amber {
+  background: linear-gradient(150deg, rgba(238, 196, 124, 0.2), rgba(238, 196, 124, 0.06) 58%);
+  border-color: rgba(238, 196, 124, 0.42);
+}
+
+.glass-olive {
+  background: linear-gradient(150deg, rgba(178, 200, 132, 0.18), rgba(178, 200, 132, 0.05) 58%);
+  border-color: rgba(178, 200, 132, 0.36);
+}
+
+.glass-terracotta {
+  background: linear-gradient(150deg, rgba(240, 150, 104, 0.2), rgba(240, 150, 104, 0.06) 58%);
+  border-color: rgba(240, 150, 104, 0.4);
+}
+
+a.glass, .glass-hover {
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+
+a.glass:hover, .glass-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+/* Opaque fallback where backdrop-filter is unavailable or too costly. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .glass-amber, .glass-olive, .glass-terracotta {
+    background: rgba(22, 29, 39, 0.96);
+  }
+}
+
+/* ---------- Typography helpers ---------- */
+
+.display-serif {
+  font-family: var(--font-display);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.grotesk {
+  font-family: var(--font-grotesk);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin: 0;
+}
+
+.mono-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.stamp {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--terracotta);
+  border: 2px solid var(--terracotta);
+  border-radius: 8px;
+  padding: 4px 10px;
+}
+
+/* ---------- Controls ---------- */
+
+.btn-gold {
+  display: inline-block;
+  background: linear-gradient(160deg, #f8d89c, var(--gold-deep));
+  color: var(--accent-foreground);
+  border: 1px solid rgba(255, 236, 196, 0.65);
+  border-radius: var(--radius-pill);
+  padding: 11px 20px;
+  font-weight: 700;
+  box-shadow: 0 14px 34px rgba(198, 142, 70, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.btn-gold:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 18px 40px rgba(198, 142, 70, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.btn-glass {
+  display: inline-block;
+  background: var(--glass-fill-strong);
+  color: var(--text);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  padding: 10px 18px;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.btn-glass:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--glass-fill-strong);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+/* Form fields on glass: keep text contrast high over any orb color. */
+input, textarea, select {
+  background: rgba(10, 15, 22, 0.55);
+  color: var(--text);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+}
+
+input::placeholder, textarea::placeholder { color: rgba(185, 196, 209, 0.75); }
+
+/* ---------- Layout shell ---------- */
+
+.shell {
+  min-height: 100vh;
+  padding: 48px 24px 72px;
+}
+
+.shell-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+@media (max-width: 640px) {
+  .shell { padding: 28px 16px 110px; }
+  :root { --radius-panel: 24px; --radius-card: 20px; }
+  /* Lighter blur on small screens keeps scrolling smooth. */
+  :root { --glass-blur: blur(16px) saturate(150%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.glass, .glass-hover, .btn-gold, .btn-glass { transition: none; }
+  a.glass:hover, .glass-hover:hover, .btn-gold:hover, .btn-glass:hover { transform: none; }
+}

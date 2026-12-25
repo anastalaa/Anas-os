@@ -65,8 +65,8 @@ export default async function WorkspacePage({
   const isOwner = workspace.owner_id === user.id;
 
   return (
-    <main style={{ minHeight: "100vh", padding: "48px 24px" }}>
-      <section style={{ maxWidth: 1100, margin: "0 auto" }}>
+    <main className="shell">
+      <section className="shell-inner">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
           <Link href="/dashboard" style={{ color: "var(--accent)", fontWeight: 700 }}>
             ← Command Center
@@ -76,10 +76,10 @@ export default async function WorkspacePage({
 
         <SyncStatus />
 
-        <p style={{ color: "var(--accent)", letterSpacing: "0.12em", fontSize: 12, fontWeight: 700, marginTop: 36 }}>
+        <p className="eyebrow" style={{ marginTop: 36 }}>
           {workspace.type} WORKSPACE · /{workspace.slug}
         </p>
-        <h1 style={{ fontSize: "clamp(2.2rem, 6vw, 4rem)", lineHeight: 1, margin: "14px 0" }}>
+        <h1 className="display-serif" style={{ fontSize: "clamp(2.6rem, 7vw, 4.6rem)", lineHeight: 1.02, margin: "16px 0 12px" }}>
           {workspace.name}
         </h1>
         <p style={{ color: "var(--muted)", lineHeight: 1.6, maxWidth: 720 }}>
@@ -96,7 +96,7 @@ export default async function WorkspacePage({
           <h2 style={{ fontSize: 22, margin: 0 }}>Members</h2>
           <Link
             href={`/workspaces/${id}/members`}
-            style={{ border: "1px solid var(--border)", borderRadius: 10, padding: "10px 14px", fontWeight: 600 }}
+            className="btn-glass"
           >
             Manage members & invitations
           </Link>
@@ -105,11 +105,9 @@ export default async function WorkspacePage({
           {members.map((member) => (
             <article
               key={member.user_id}
+              className="glass"
               style={{
-                background: "var(--surface)",
-                border: "1px solid var(--border)",
-                borderRadius: 14,
-                padding: "14px 18px",
+                padding: "16px 20px",
                 display: "flex",
                 justifyContent: "space-between",
                 gap: 16,
@@ -146,11 +144,11 @@ export default async function WorkspacePage({
                 <p style={{ color: "var(--muted)", lineHeight: 1.5, marginBottom: 0 }}>{module.description}</p>
               </>
             );
-            const style = { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 22, display: "block" } as const;
+            const style = { padding: 24, display: "block" } as const;
             return module.href ? (
-              <Link key={module.title} href={module.href} style={style}>{card}</Link>
+              <Link key={module.title} href={module.href} className="glass" style={style}>{card}</Link>
             ) : (
-              <article key={module.title} style={style}>{card}</article>
+              <article key={module.title} className="glass" style={style}>{card}</article>
             );
           })}
         </div>
