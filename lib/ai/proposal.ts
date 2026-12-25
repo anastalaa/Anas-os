@@ -49,12 +49,11 @@ export type ParsedIntent =
  */
 export function parseIntent(message: string): ParsedIntent {
   const trimmed = message.trim();
-  const lower = trimmed.toLowerCase();
 
-  const taskMatch = /^(?:task|tâche|tache|mohimma|مهمة)\s*:\s*(.+)$/is.exec(trimmed);
+  const taskMatch = /^(?:task|tâche|tache|mohimma|مهمة)\s*:\s*([\s\S]+)$/i.exec(trimmed);
   if (taskMatch) return { kind: "create_task", title: taskMatch[1].trim() };
 
-  const noteMatch = /^(?:note|ملاحظة)\s*:\s*(.+)$/is.exec(trimmed);
+  const noteMatch = /^(?:note|ملاحظة)\s*:\s*([\s\S]+)$/i.exec(trimmed);
   if (noteMatch) {
     const rest = noteMatch[1].trim();
     const [firstLine, ...others] = rest.split("\n");
@@ -65,12 +64,11 @@ export function parseIntent(message: string): ParsedIntent {
     };
   }
 
-  const doneMatch = /^(?:done|complete|terminé|termine|salit|sali)\s*:\s*(.+)$/is.exec(
+  const doneMatch = /^(?:done|complete|terminé|termine|salit|sali)\s*:\s*([\s\S]+)$/i.exec(
     trimmed,
   );
   if (doneMatch) return { kind: "complete_task", query: doneMatch[1].trim() };
 
-  void lower;
   return { kind: "search", query: trimmed };
 }
 
