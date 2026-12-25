@@ -66,15 +66,15 @@ export default async function WorkspaceDocumentsPage({
   }));
 
   return (
-    <main style={{ minHeight: "100vh", padding: "48px 24px" }}>
-      <section style={{ maxWidth: 1100, margin: "0 auto" }}>
+    <main className="shell">
+      <section className="shell-inner">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
           <Link href={`/workspaces/${id}`} style={{ color: "var(--accent)", fontWeight: 700 }}>
             ← {workspace.name}
           </Link>
           <SignOutButton />
         </div>
-        <h1 style={{ fontSize: "clamp(2.2rem, 6vw, 3.6rem)", lineHeight: 1, margin: "28px 0 10px" }}>
+        <h1 className="display-serif" style={{ fontSize: "clamp(2.6rem, 7vw, 4.2rem)", lineHeight: 1.02, margin: "30px 0 12px" }}>
           Documents
         </h1>
         <p style={{ color: "var(--muted)", lineHeight: 1.6, maxWidth: 720 }}>

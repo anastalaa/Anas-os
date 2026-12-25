@@ -31,15 +31,7 @@ export function SignOutButton() {
       type="button"
       onClick={handleSignOut}
       disabled={loading}
-      style={{
-        border: "1px solid var(--border)",
-        borderRadius: 10,
-        padding: "10px 14px",
-        background: "transparent",
-        color: "inherit",
-        cursor: "pointer",
-        fontWeight: 600,
-      }}
+      className="btn-glass"
     >
       {loading ? "Signing out…" : "Sign out"}
     </button>
