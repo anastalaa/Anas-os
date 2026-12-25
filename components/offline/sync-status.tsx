@@ -193,15 +193,14 @@ export function SyncStatus() {
   return (
     <>
     <div
+      className="glass"
       style={{
         display: "flex",
         alignItems: "center",
         gap: 12,
         flexWrap: "wrap",
-        border: "1px solid var(--border)",
-        borderRadius: 14,
-        padding: "12px 16px",
-        background: "var(--surface)",
+        borderRadius: 999,
+        padding: "12px 20px",
         marginTop: 24,
       }}
       role="status"
@@ -236,10 +235,10 @@ export function SyncStatus() {
           onClick={() => void syncNow()}
           style={{
             marginLeft: "auto",
-            border: "1px solid var(--border)",
-            borderRadius: 10,
-            padding: "8px 14px",
-            background: "transparent",
+            border: "1px solid var(--glass-border)",
+            borderRadius: 999,
+            padding: "8px 16px",
+            background: "rgba(255, 255, 255, 0.08)",
             color: "inherit",
             cursor: "pointer",
             fontWeight: 600,
@@ -252,11 +251,9 @@ export function SyncStatus() {
 
     {status.conflictOps.length > 0 ? (
       <div
+        className="glass glass-amber"
         style={{
-          border: "1px solid var(--accent)",
-          borderRadius: 14,
-          padding: "16px 18px",
-          background: "var(--surface)",
+          padding: "20px 22px",
           marginTop: 12,
           display: "grid",
           gap: 14,

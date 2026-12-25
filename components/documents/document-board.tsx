@@ -281,7 +281,7 @@ export function DocumentBoard({
     <div style={{ display: "grid", gap: 24, marginTop: 24 }}>
       <form
         onSubmit={handleUpload}
-        style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 22, display: "grid", gap: 14 }}
+        className="glass glass-panel" style={{ padding: 24, display: "grid", gap: 14 }}
       >
         <strong>Upload document</strong>
         <p style={{ color: "var(--muted)", lineHeight: 1.6, margin: 0 }}>
@@ -349,7 +349,7 @@ export function DocumentBoard({
           {visibleDocuments.map((document) => (
             <article
               key={document.id}
-              style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 20, display: "grid", gap: 10 }}
+              className="glass" style={{ padding: 22, display: "grid", gap: 10 }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
                 <strong style={{ fontSize: 18 }}>{document.name}</strong>
@@ -402,27 +402,30 @@ const inputStyle = {
   width: "100%",
   boxSizing: "border-box" as const,
   border: "1px solid var(--border)",
-  borderRadius: 10,
-  padding: "11px 13px",
-  background: "var(--background)",
+  borderRadius: 14,
+  padding: "12px 14px",
+  background: "rgba(10, 15, 22, 0.55)",
   color: "inherit",
 };
 
 const buttonStyle = {
-  border: 0,
-  borderRadius: 10,
-  padding: "12px 16px",
+  border: "1px solid rgba(255, 236, 196, 0.65)",
+  borderRadius: 999,
+  padding: "12px 20px",
   fontWeight: 700,
   cursor: "pointer",
-  background: "var(--accent)",
+  background: "linear-gradient(160deg, #f8d89c, #c68e46)",
+  boxShadow: "0 14px 34px rgba(198, 142, 70, 0.34), inset 0 1px 0 rgba(255,255,255,0.75)",
   color: "var(--accent-foreground, #14100a)",
 };
 
 const secondaryButtonStyle = {
-  border: "1px solid var(--border)",
-  borderRadius: 10,
-  padding: "10px 14px",
-  background: "transparent",
+  border: "1px solid var(--glass-border)",
+  borderRadius: 999,
+  padding: "10px 16px",
+  background: "rgba(255, 255, 255, 0.08)",
+  boxShadow: "inset 0 1px 0 var(--glass-highlight)",
+  backdropFilter: "blur(16px) saturate(150%)",
   color: "inherit",
   cursor: "pointer",
   fontWeight: 600,

@@ -343,10 +343,8 @@ export function AssistantBoard({
   return (
     <div style={{ display: "grid", gap: 24, marginTop: 24 }}>
       <section
+        className="glass glass-panel"
         style={{
-          background: "var(--surface)",
-          border: "1px solid var(--border)",
-          borderRadius: 16,
           padding: 22,
           display: "grid",
           gap: 14,
@@ -354,7 +352,7 @@ export function AssistantBoard({
       >
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
           <strong>Assistant</strong>
-          <span style={{ color: "var(--accent)", fontWeight: 700, fontSize: 13 }}>
+          <span className="chip" style={{ color: "var(--accent)", fontSize: 13 }}>
             Local mode · no external provider · no data leaves ANAS OS
           </span>
         </div>
@@ -441,10 +439,8 @@ export function AssistantBoard({
           proposals.map((proposal) => (
             <article
               key={proposal.id}
+              className="glass glass-amber"
               style={{
-                background: "var(--surface)",
-                border: "1px solid var(--border)",
-                borderRadius: 16,
                 padding: 18,
                 display: "grid",
                 gap: 8,
@@ -521,38 +517,43 @@ const inputStyle = {
   width: "100%",
   boxSizing: "border-box" as const,
   border: "1px solid var(--border)",
-  borderRadius: 10,
-  padding: "11px 13px",
-  background: "var(--background)",
+  borderRadius: 14,
+  padding: "12px 14px",
+  background: "rgba(10, 15, 22, 0.55)",
   color: "inherit",
 };
 
 const buttonStyle = {
-  border: 0,
-  borderRadius: 10,
-  padding: "12px 16px",
+  border: "1px solid rgba(255, 236, 196, 0.65)",
+  borderRadius: 999,
+  padding: "12px 20px",
   fontWeight: 700,
   cursor: "pointer",
-  background: "var(--accent)",
+  background: "linear-gradient(160deg, #f8d89c, #c68e46)",
+  boxShadow: "0 14px 34px rgba(198, 142, 70, 0.34), inset 0 1px 0 rgba(255,255,255,0.75)",
   color: "var(--accent-foreground, #14100a)",
 };
 
 const secondaryButtonStyle = {
-  border: "1px solid var(--border)",
-  borderRadius: 10,
-  padding: "10px 14px",
-  background: "transparent",
+  border: "1px solid var(--glass-border)",
+  borderRadius: 999,
+  padding: "10px 16px",
+  background: "rgba(255, 255, 255, 0.08)",
+  boxShadow: "inset 0 1px 0 var(--glass-highlight)",
+  backdropFilter: "blur(16px) saturate(150%)",
   color: "inherit",
   cursor: "pointer",
   fontWeight: 600,
 };
 
 const chipStyle = {
-  border: "1px solid var(--border)",
+  border: "1px solid var(--glass-border)",
   borderRadius: 999,
-  padding: "7px 12px",
-  background: "transparent",
-  color: "var(--muted)",
+  padding: "7px 13px",
+  background: "rgba(255, 255, 255, 0.08)",
+  boxShadow: "inset 0 1px 0 var(--glass-highlight)",
+  backdropFilter: "blur(16px) saturate(150%)",
+  color: "var(--text)",
   cursor: "pointer",
   fontSize: 13,
 };
