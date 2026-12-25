@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignOutButton } from "@/components/sign-out-button";
+import { SyncStatus } from "@/components/offline/sync-status";
 import { hasSupabaseConfig } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -53,6 +54,8 @@ export default async function DashboardPage() {
           the ones your account can access — row-level security decides, not
           this page.
         </p>
+
+        <SyncStatus />
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginTop: 36, flexWrap: "wrap" }}>
           <h2 style={{ margin: 0, fontSize: 24 }}>Your workspaces</h2>

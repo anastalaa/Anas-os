@@ -33,7 +33,7 @@ export default async function WorkspaceTasksPage({
     await Promise.all([
       supabase
         .from("tasks")
-        .select("id,title,description,status,priority,due_at,assigned_to,created_at")
+        .select("id,title,description,status,priority,due_at,assigned_to,created_at,version")
         .eq("workspace_id", id)
         .is("deleted_at", null)
         .order("due_at", { ascending: true, nullsFirst: false })

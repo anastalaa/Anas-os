@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { SignOutButton } from "@/components/sign-out-button";
+import { SyncStatus } from "@/components/offline/sync-status";
 import { hasSupabaseConfig } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -72,6 +73,8 @@ export default async function WorkspacePage({
           </Link>
           <SignOutButton />
         </div>
+
+        <SyncStatus />
 
         <p style={{ color: "var(--accent)", letterSpacing: "0.12em", fontSize: 12, fontWeight: 700, marginTop: 36 }}>
           {workspace.type} WORKSPACE · /{workspace.slug}

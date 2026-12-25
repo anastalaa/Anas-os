@@ -2,6 +2,7 @@
 
 import { type FormEvent, useMemo, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { enqueueOperation } from "@/lib/offline/db";
 import {
   TASK_PRIORITIES,
   TASK_STATUSES,
@@ -20,6 +21,8 @@ export type TaskRow = {
   due_at: string | null;
   assigned_to: string | null;
   created_at: string;
+  version: number;
+  pending?: boolean;
 };
 
 export type MemberOption = { userId: string; label: string };
@@ -80,6 +83,62 @@ export function TaskBoard({
       setErrors(validation.errors);
       return;
     }
+    const id = crypto.randomUUID();
+    const row = {
+      id,
+      workspace_id: workspaceId,
+      title: validation.value.title,
+      description: validation.value.description || null,
+      status: validation.value.status,
+      priority: validation.value.priority,
+      due_at: dueDateToTimestamp(validation.value.dueDate),
+      assigned_to: validation.value.assignedTo || null,
+      created_by: currentUserId,
+      updated_by: currentUserId,
+    };
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      try {
+        await enqueueOperation({
+          id: crypto.randomUUID(),
+          userId: currentUserId,
+          workspaceId,
+          table: "tasks",
+          type: "CREATE",
+          entityId: id,
+          payload: row,
+          baseVersion: null,
+          status: "PENDING",
+          attempts: 0,
+          createdAt: new Date().toISOString(),
+          lastError: null,
+        });
+        setTasks((current) => [
+          {
+            id,
+            title: row.title,
+            description: row.description,
+            status: row.status,
+            priority: row.priority,
+            due_at: row.due_at,
+            assigned_to: row.assigned_to,
+            created_at: new Date().toISOString(),
+            version: 1,
+            pending: true,
+          },
+          ...current,
+        ]);
+        setTitle("");
+        setDescription("");
+        setDueDate("");
+        setAssignedTo("");
+        setPriority("MEDIUM");
+      } catch {
+        setErrors(["You are offline and this browser cannot queue changes locally."]);
+      }
+      return;
+    }
+
     const supabase = createSupabaseBrowserClient();
     if (!supabase) {
       setErrors(["Supabase is not configured for this environment."]);
@@ -88,19 +147,7 @@ export function TaskBoard({
 
     setCreating(true);
     try {
-      const id = crypto.randomUUID();
-      const { error } = await supabase.from("tasks").insert({
-        id,
-        workspace_id: workspaceId,
-        title: validation.value.title,
-        description: validation.value.description || null,
-        status: validation.value.status,
-        priority: validation.value.priority,
-        due_at: dueDateToTimestamp(validation.value.dueDate),
-        assigned_to: validation.value.assignedTo || null,
-        created_by: currentUserId,
-        updated_by: currentUserId,
-      });
+      const { error } = await supabase.from("tasks").insert(row);
       if (error) {
         setErrors([
           "Could not create the task. Your role may not allow creating tasks in this workspace.",
@@ -117,6 +164,7 @@ export function TaskBoard({
           due_at: dueDateToTimestamp(validation.value.dueDate),
           assigned_to: validation.value.assignedTo || null,
           created_at: new Date().toISOString(),
+          version: 1,
         },
         ...current,
       ]);
@@ -131,6 +179,40 @@ export function TaskBoard({
   }
 
   async function updateTask(task: TaskRow, patch: Partial<TaskRow> & { completed_at?: string | null; deleted_at?: string }) {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setErrors([]);
+      try {
+        await enqueueOperation({
+          id: crypto.randomUUID(),
+          userId: currentUserId,
+          workspaceId,
+          table: "tasks",
+          type: patch.deleted_at ? "DELETE" : "UPDATE",
+          entityId: task.id,
+          payload: { ...patch, updated_by: currentUserId },
+          baseVersion: task.pending ? null : task.version,
+          status: "PENDING",
+          attempts: 0,
+          createdAt: new Date().toISOString(),
+          lastError: null,
+        });
+        if (patch.deleted_at) {
+          setTasks((current) => current.filter((item) => item.id !== task.id));
+        } else {
+          setTasks((current) =>
+            current.map((item) =>
+              item.id === task.id
+                ? { ...item, ...patch, version: item.version + 1, pending: true }
+                : item,
+            ),
+          );
+        }
+      } catch {
+        setErrors(["You are offline and this browser cannot queue changes locally."]);
+      }
+      return;
+    }
+
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
     setBusyId(task.id);
@@ -149,7 +231,11 @@ export function TaskBoard({
         setTasks((current) => current.filter((item) => item.id !== task.id));
       } else {
         setTasks((current) =>
-          current.map((item) => (item.id === task.id ? { ...item, ...patch } : item)),
+          current.map((item) =>
+            item.id === task.id
+              ? { ...item, ...patch, version: item.version + 1, pending: false }
+              : item,
+          ),
         );
       }
     } finally {
@@ -255,6 +341,7 @@ export function TaskBoard({
                 </strong>
                 <span style={{ color: task.priority === "CRITICAL" || task.priority === "HIGH" ? "var(--accent)" : "var(--muted)", fontWeight: 700, fontSize: 13 }}>
                   {task.priority}
+                  {task.pending ? " · Queued offline" : ""}
                 </span>
               </div>
               {task.description ? (
