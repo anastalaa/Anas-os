@@ -239,6 +239,45 @@ export function AssistantBoard({
     }
   }
 
+  async function askProvider() {
+    const message = input.trim();
+    if (!message || busy) return;
+    setInput("");
+    setError(null);
+    setMessages((current) => [...current, { role: "user", text: message }]);
+    setBusy(true);
+    try {
+      const response = await fetch("/api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspaceId, message }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        answer?: string;
+        error?: string;
+        proposal?: ProposalRow | null;
+      };
+      if (!response.ok) {
+        say(
+          data.error ??
+            "AI provider is not available. Local mode still works and nothing was executed.",
+        );
+        return;
+      }
+      say(data.answer ?? "The provider returned an empty answer.");
+      if (data.proposal) {
+        setProposals((current) => [data.proposal as ProposalRow, ...current]);
+        say(
+          "The provider proposed an action. It is waiting in the approval queue below — nothing has been executed.",
+        );
+      }
+    } catch {
+      setError("Could not reach the AI gateway endpoint. No action was executed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function decide(proposal: ProposalRow, decision: "APPROVED" | "REJECTED") {
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
@@ -366,7 +405,16 @@ export function AssistantBoard({
             style={{ ...inputStyle, flex: "1 1 320px", width: "auto" }}
           />
           <button disabled={busy} type="submit" style={buttonStyle}>
-            {busy ? "Working…" : "Send"}
+            {busy ? "Working…" : "Send (local)"}
+          </button>
+          <button
+            disabled={busy}
+            type="button"
+            onClick={() => void askProvider()}
+            style={secondaryButtonStyle}
+            title="Uses the external AI provider only if the owner enabled it in server environment variables. Proposed actions still need approval below."
+          >
+            Ask AI provider
           </button>
         </form>
         {error ? (
