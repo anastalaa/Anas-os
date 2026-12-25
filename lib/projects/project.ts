@@ -1,4 +1,4 @@
-import { TASK_PRIORITIES, isValidDateOnly, type TaskPriority } from "@/lib/tasks/task";
+import { TASK_PRIORITIES, isValidDateOnly, type TaskPriority } from "../tasks/task";
 
 export const PROJECT_STATUSES = [
   "PLANNED",
