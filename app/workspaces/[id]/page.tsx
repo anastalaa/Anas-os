@@ -120,18 +120,26 @@ export default async function WorkspacePage({
         <h2 style={{ fontSize: 22, marginTop: 40 }}>Modules</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16, marginTop: 14 }}>
           {[
-            ["Tasks", "Next slice: create, assign, complete — scoped to this workspace"],
-            ["Projects", "Milestones and project files"],
-            ["Notes", "Private notes with search"],
-            ["Documents", "Versioned files in private storage"],
-            ["AI", "Assistant that only sees what your role allows"],
-            ["Sync", "Offline cache and queued changes"],
-          ].map(([title, description]) => (
-            <article key={title} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 22 }}>
-              <strong>{title}</strong>
-              <p style={{ color: "var(--muted)", lineHeight: 1.5, marginBottom: 0 }}>{description}</p>
-            </article>
-          ))}
+            { title: "Tasks", description: "Create, assign, complete — scoped to this workspace", href: `/workspaces/${id}/tasks` },
+            { title: "Projects", description: "Plan and track projects in this workspace", href: `/workspaces/${id}/projects` },
+            { title: "Notes", description: "Private notes with search — coming next", href: null },
+            { title: "Documents", description: "Versioned files in private storage", href: null },
+            { title: "AI", description: "Assistant that only sees what your role allows", href: null },
+            { title: "Sync", description: "Offline cache and queued changes", href: null },
+          ].map((module) => {
+            const card = (
+              <>
+                <strong>{module.title}</strong>
+                <p style={{ color: "var(--muted)", lineHeight: 1.5, marginBottom: 0 }}>{module.description}</p>
+              </>
+            );
+            const style = { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 22, display: "block" } as const;
+            return module.href ? (
+              <Link key={module.title} href={module.href} style={style}>{card}</Link>
+            ) : (
+              <article key={module.title} style={style}>{card}</article>
+            );
+          })}
         </div>
       </section>
     </main>
