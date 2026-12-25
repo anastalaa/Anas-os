@@ -28,10 +28,14 @@ export async function updateSupabaseSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
-  const isDashboard = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  const isProtected =
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/") ||
+    pathname === "/workspaces" ||
+    pathname.startsWith("/workspaces/");
   const isLogin = pathname === "/login" || pathname.startsWith("/login/");
 
-  if (!user && isDashboard) {
+  if (!user && isProtected) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

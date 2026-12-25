@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const modules = [
   ["Tasks", "Core productivity"],
   ["Projects", "Work and personal projects"],
@@ -21,6 +23,31 @@ export default function HomePage() {
           A private, modular, offline-first operating system for personal life, family,
           career, culinary work, learning, projects, knowledge, documents, and AI.
         </p>
+        <div style={{ display: "flex", gap: 12, marginTop: 28, flexWrap: "wrap" }}>
+          <Link
+            href="/dashboard"
+            style={{
+              background: "var(--accent)",
+              color: "var(--accent-foreground)",
+              borderRadius: 10,
+              padding: "12px 18px",
+              fontWeight: 700,
+            }}
+          >
+            Open Command Center
+          </Link>
+          <Link
+            href="/login"
+            style={{
+              border: "1px solid var(--border)",
+              borderRadius: 10,
+              padding: "12px 18px",
+              fontWeight: 600,
+            }}
+          >
+            Sign in
+          </Link>
+        </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16, marginTop: 40 }}>
           {modules.map(([title, description]) => (
             <article key={title} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 22 }}>

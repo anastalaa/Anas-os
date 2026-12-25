@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, type FormEvent, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
@@ -102,7 +103,14 @@ function LoginForm() {
           <button disabled={loading} type="submit" style={buttonStyle}>
             {loading ? "Signing in…" : "Sign in"}
           </button>
+          <Link href="/forgot-password" style={{ color: "var(--muted)", textAlign: "center" }}>
+            Forgot password?
+          </Link>
         </form>
+        <p style={{ color: "var(--muted)", fontSize: 13, lineHeight: 1.5, marginTop: 20 }}>
+          ANAS OS is private and invite-only. There is no public registration;
+          accounts are created by the owner.
+        </p>
       </section>
     </main>
   );
