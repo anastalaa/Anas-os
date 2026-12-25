@@ -89,7 +89,15 @@ export default async function WorkspacePage({
           {members.length} member{members.length === 1 ? "" : "s"}
         </p>
 
-        <h2 style={{ fontSize: 22, marginTop: 40 }}>Members</h2>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginTop: 40, flexWrap: "wrap" }}>
+          <h2 style={{ fontSize: 22, margin: 0 }}>Members</h2>
+          <Link
+            href={`/workspaces/${id}/members`}
+            style={{ border: "1px solid var(--border)", borderRadius: 10, padding: "10px 14px", fontWeight: 600 }}
+          >
+            Manage members & invitations
+          </Link>
+        </div>
         <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
           {members.map((member) => (
             <article
@@ -113,8 +121,9 @@ export default async function WorkspacePage({
           ))}
         </div>
         <p style={{ color: "var(--muted)", lineHeight: 1.6, marginTop: 16 }}>
-          Invitations come with the next slice. Until then, nobody can join
-          this workspace unless you add them.
+          Invitations are invite-only links that expire in 7 days and work
+          only for the exact email invited. Manage them from Members &
+          invitations.
         </p>
 
         <h2 style={{ fontSize: 22, marginTop: 40 }}>Modules</h2>
