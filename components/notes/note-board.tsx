@@ -1,0 +1,317 @@
+"use client";
+
+import { type FormEvent, useMemo, useState } from "react";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import {
+  NOTE_TYPES,
+  matchesNoteQuery,
+  validateNoteInput,
+  type NoteType,
+} from "@/lib/notes/note";
+
+export type NoteRow = {
+  id: string;
+  title: string;
+  plain_text: string | null;
+  note_type: NoteType;
+  owner_id: string;
+  updated_at: string;
+};
+
+export function NoteBoard({
+  workspaceId,
+  currentUserId,
+  initialNotes,
+}: {
+  workspaceId: string;
+  currentUserId: string;
+  initialNotes: NoteRow[];
+}) {
+  const [notes, setNotes] = useState<NoteRow[]>(initialNotes);
+  const [query, setQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState<string>("ALL");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [noteType, setNoteType] = useState<string>("NOTE");
+  const [errors, setErrors] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const visibleNotes = useMemo(
+    () =>
+      notes.filter(
+        (note) =>
+          (typeFilter === "ALL" || note.note_type === typeFilter) &&
+          matchesNoteQuery({ title: note.title, plainText: note.plain_text }, query),
+      ),
+    [notes, query, typeFilter],
+  );
+
+  function resetForm() {
+    setEditingId(null);
+    setTitle("");
+    setBody("");
+    setNoteType("NOTE");
+    setErrors([]);
+  }
+
+  function startEdit(note: NoteRow) {
+    setEditingId(note.id);
+    setTitle(note.title);
+    setBody(note.plain_text ?? "");
+    setNoteType(note.note_type);
+    setErrors([]);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrors([]);
+    const validation = validateNoteInput({ title, body, noteType });
+    if (!validation.ok) {
+      setErrors(validation.errors);
+      return;
+    }
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) {
+      setErrors(["Supabase is not configured for this environment."]);
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const payload = {
+        title: validation.value.title,
+        plain_text: validation.value.body || null,
+        content: { type: "plain", text: validation.value.body },
+        note_type: validation.value.noteType,
+        updated_by: currentUserId,
+      };
+
+      if (editingId) {
+        const { error } = await supabase
+          .from("notes")
+          .update(payload)
+          .eq("id", editingId)
+          .eq("workspace_id", workspaceId);
+        if (error) {
+          setErrors(["Could not save the note. Your role may not allow editing notes here."]);
+          return;
+        }
+        setNotes((current) =>
+          current.map((note) =>
+            note.id === editingId
+              ? {
+                  ...note,
+                  title: payload.title,
+                  plain_text: payload.plain_text,
+                  note_type: payload.note_type,
+                  updated_at: new Date().toISOString(),
+                }
+              : note,
+          ),
+        );
+      } else {
+        const id = crypto.randomUUID();
+        const { error } = await supabase.from("notes").insert({
+          id,
+          workspace_id: workspaceId,
+          owner_id: currentUserId,
+          created_by: currentUserId,
+          ...payload,
+        });
+        if (error) {
+          setErrors(["Could not create the note. Your role may not allow creating notes here."]);
+          return;
+        }
+        setNotes((current) => [
+          {
+            id,
+            title: payload.title,
+            plain_text: payload.plain_text,
+            note_type: payload.note_type,
+            owner_id: currentUserId,
+            updated_at: new Date().toISOString(),
+          },
+          ...current,
+        ]);
+      }
+      resetForm();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteNote(note: NoteRow) {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+    setBusy(true);
+    setErrors([]);
+    try {
+      const { error } = await supabase
+        .from("notes")
+        .update({ deleted_at: new Date().toISOString(), updated_by: currentUserId })
+        .eq("id", note.id)
+        .eq("workspace_id", workspaceId);
+      if (error) {
+        setErrors(["Could not delete the note. Your role may not allow editing notes here."]);
+        return;
+      }
+      setNotes((current) => current.filter((item) => item.id !== note.id));
+      if (editingId === note.id) resetForm();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div style={{ display: "grid", gap: 24, marginTop: 24 }}>
+      <form
+        onSubmit={handleSubmit}
+        style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 22, display: "grid", gap: 14 }}
+      >
+        <strong>{editingId ? "Edit note" : "New note"}</strong>
+        <input
+          required
+          value={title}
+          maxLength={200}
+          placeholder="Note title"
+          onChange={(event) => setTitle(event.target.value)}
+          style={inputStyle}
+        />
+        <textarea
+          value={body}
+          maxLength={20000}
+          rows={6}
+          placeholder="Write it down — ideas, meeting notes, reference, journal…"
+          onChange={(event) => setBody(event.target.value)}
+          style={{ ...inputStyle, resize: "vertical", lineHeight: 1.6 }}
+        />
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "end" }}>
+          <label style={{ display: "grid", gap: 6 }}>
+            <span style={{ color: "var(--muted)", fontSize: 13 }}>Type</span>
+            <select value={noteType} onChange={(event) => setNoteType(event.target.value)} style={{ ...inputStyle, width: "auto" }}>
+              {NOTE_TYPES.map((value) => (
+                <option key={value} value={value}>{value}</option>
+              ))}
+            </select>
+          </label>
+          <button disabled={busy} type="submit" style={buttonStyle}>
+            {busy ? "Saving…" : editingId ? "Save note" : "Create note"}
+          </button>
+          {editingId ? (
+            <button type="button" onClick={resetForm} style={secondaryButtonStyle}>
+              Cancel edit
+            </button>
+          ) : null}
+        </div>
+        {errors.length > 0 ? (
+          <div role="alert" style={{ color: "var(--danger, #f97066)" }}>
+            {errors.map((error) => (
+              <p key={error} style={{ margin: "4px 0" }}>{error}</p>
+            ))}
+          </div>
+        ) : null}
+      </form>
+
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+        <input
+          value={query}
+          placeholder="Search notes…"
+          onChange={(event) => setQuery(event.target.value)}
+          style={{ ...inputStyle, flex: "1 1 260px", width: "auto" }}
+        />
+        <select
+          aria-label="Filter by type"
+          value={typeFilter}
+          onChange={(event) => setTypeFilter(event.target.value)}
+          style={{ ...inputStyle, width: "auto" }}
+        >
+          <option value="ALL">All types</option>
+          {NOTE_TYPES.map((value) => (
+            <option key={value} value={value}>{value}</option>
+          ))}
+        </select>
+      </div>
+
+      {visibleNotes.length === 0 ? (
+        <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>
+          {notes.length === 0
+            ? "No notes yet in this workspace. Capture the first one above."
+            : "No notes match that search."}
+        </p>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
+          {visibleNotes.map((note) => (
+            <article
+              key={note.id}
+              style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 20, display: "grid", gap: 10, alignContent: "start" }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                <strong style={{ fontSize: 18 }}>{note.title}</strong>
+                <span style={{ color: "var(--accent)", fontWeight: 700, fontSize: 12 }}>{note.note_type}</span>
+              </div>
+              {note.plain_text ? (
+                <p style={{ color: "var(--muted)", lineHeight: 1.6, margin: 0, whiteSpace: "pre-wrap" }}>
+                  {note.plain_text.length > 420
+                    ? `${note.plain_text.slice(0, 420)}…`
+                    : note.plain_text}
+                </p>
+              ) : null}
+              <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>
+                Updated {note.updated_at.slice(0, 10)}
+              </p>
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                <button type="button" onClick={() => startEdit(note)} style={secondaryButtonStyle}>
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm(`Delete "${note.title}"? It is soft-deleted and recorded in the audit log.`)) {
+                      void deleteNote(note);
+                    }
+                  }}
+                  style={{ ...secondaryButtonStyle, color: "var(--danger, #f97066)" }}
+                >
+                  Delete
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const inputStyle = {
+  width: "100%",
+  boxSizing: "border-box" as const,
+  border: "1px solid var(--border)",
+  borderRadius: 10,
+  padding: "11px 13px",
+  background: "var(--background)",
+  color: "inherit",
+};
+
+const buttonStyle = {
+  border: 0,
+  borderRadius: 10,
+  padding: "12px 16px",
+  fontWeight: 700,
+  cursor: "pointer",
+  background: "var(--accent)",
+  color: "var(--accent-foreground, #14100a)",
+};
+
+const secondaryButtonStyle = {
+  border: "1px solid var(--border)",
+  borderRadius: 10,
+  padding: "10px 14px",
+  background: "transparent",
+  color: "inherit",
+  cursor: "pointer",
+  fontWeight: 600,
+};

@@ -131,8 +131,8 @@ export default async function WorkspacePage({
           {[
             { title: "Tasks", description: "Create, assign, complete — scoped to this workspace", href: `/workspaces/${id}/tasks` },
             { title: "Projects", description: "Plan and track projects in this workspace", href: `/workspaces/${id}/projects` },
-            { title: "Notes", description: "Private notes with search — coming next", href: null },
-            { title: "Documents", description: "Versioned files in private storage", href: null },
+            { title: "Notes", description: "Private notes with accent-insensitive search", href: `/workspaces/${id}/notes` },
+            { title: "Documents", description: "Versioned files in private storage, signed downloads", href: `/workspaces/${id}/documents` },
             { title: "AI", description: "Assistant that only sees what your role allows", href: null },
             { title: "Sync", description: "Offline cache and queued changes", href: null },
           ].map((module) => {
