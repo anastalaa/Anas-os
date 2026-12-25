@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { enqueueOperation } from "@/lib/offline/db";
 import { TASK_PRIORITIES, type TaskPriority } from "@/lib/tasks/task";
 import {
   PROJECT_STATUSES,
@@ -19,6 +20,8 @@ export type ProjectRow = {
   target_date: string | null;
   owner_id: string;
   created_at: string;
+  version: number;
+  pending?: boolean;
 };
 
 const STATUS_LABELS: Record<ProjectStatus, string> = {
@@ -65,6 +68,53 @@ export function ProjectBoard({
       setErrors(validation.errors);
       return;
     }
+    const id = crypto.randomUUID();
+    const row = {
+      id,
+      workspace_id: workspaceId,
+      name: validation.value.name,
+      description: validation.value.description || null,
+      status: validation.value.status,
+      priority: validation.value.priority,
+      start_date: validation.value.startDate || null,
+      target_date: validation.value.targetDate || null,
+      owner_id: currentUserId,
+      created_by: currentUserId,
+      updated_by: currentUserId,
+    };
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      try {
+        await enqueueOperation({
+          id: crypto.randomUUID(),
+          userId: currentUserId,
+          workspaceId,
+          table: "projects",
+          type: "CREATE",
+          entityId: id,
+          payload: row,
+          baseVersion: null,
+          status: "PENDING",
+          attempts: 0,
+          createdAt: new Date().toISOString(),
+          lastError: null,
+        });
+        setProjects((current) => [
+          { id, name: row.name, description: row.description, status: row.status, priority: row.priority, start_date: row.start_date, target_date: row.target_date, owner_id: currentUserId, created_at: new Date().toISOString(), version: 1, pending: true },
+          ...current,
+        ]);
+        setName("");
+        setDescription("");
+        setStartDate("");
+        setTargetDate("");
+        setStatus("PLANNED");
+        setPriority("MEDIUM");
+      } catch {
+        setErrors(["You are offline and this browser cannot queue changes locally."]);
+      }
+      return;
+    }
+
     const supabase = createSupabaseBrowserClient();
     if (!supabase) {
       setErrors(["Supabase is not configured for this environment."]);
@@ -73,20 +123,7 @@ export function ProjectBoard({
 
     setCreating(true);
     try {
-      const id = crypto.randomUUID();
-      const { error } = await supabase.from("projects").insert({
-        id,
-        workspace_id: workspaceId,
-        name: validation.value.name,
-        description: validation.value.description || null,
-        status: validation.value.status,
-        priority: validation.value.priority,
-        start_date: validation.value.startDate || null,
-        target_date: validation.value.targetDate || null,
-        owner_id: currentUserId,
-        created_by: currentUserId,
-        updated_by: currentUserId,
-      });
+      const { error } = await supabase.from("projects").insert(row);
       if (error) {
         setErrors([
           "Could not create the project. Your role may not allow creating projects in this workspace.",
@@ -104,6 +141,7 @@ export function ProjectBoard({
           target_date: validation.value.targetDate || null,
           owner_id: currentUserId,
           created_at: new Date().toISOString(),
+          version: 1,
         },
         ...current,
       ]);
@@ -122,6 +160,39 @@ export function ProjectBoard({
     project: ProjectRow,
     patch: Partial<ProjectRow> & { deleted_at?: string },
   ) {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setErrors([]);
+      try {
+        await enqueueOperation({
+          id: crypto.randomUUID(),
+          userId: currentUserId,
+          workspaceId,
+          table: "projects",
+          type: patch.deleted_at ? "DELETE" : "UPDATE",
+          entityId: project.id,
+          payload: { ...patch, updated_by: currentUserId },
+          baseVersion: project.pending ? null : project.version,
+          status: "PENDING",
+          attempts: 0,
+          createdAt: new Date().toISOString(),
+          lastError: null,
+        });
+        if (patch.deleted_at) {
+          setProjects((current) => current.filter((item) => item.id !== project.id));
+        } else {
+          setProjects((current) =>
+            current.map((item) =>
+              item.id === project.id
+                ? { ...item, ...patch, version: item.version + 1, pending: true }
+                : item,
+            ),
+          );
+        }
+      } catch {
+        setErrors(["You are offline and this browser cannot queue changes locally."]);
+      }
+      return;
+    }
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
     setBusyId(project.id);
@@ -140,7 +211,11 @@ export function ProjectBoard({
         setProjects((current) => current.filter((item) => item.id !== project.id));
       } else {
         setProjects((current) =>
-          current.map((item) => (item.id === project.id ? { ...item, ...patch } : item)),
+          current.map((item) =>
+            item.id === project.id
+              ? { ...item, ...patch, version: item.version + 1, pending: false }
+              : item,
+          ),
         );
       }
     } finally {
@@ -222,7 +297,7 @@ export function ProjectBoard({
             >
               <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
                 <strong style={{ fontSize: 18 }}>{project.name}</strong>
-                <span style={{ color: "var(--accent)", fontWeight: 700, fontSize: 13 }}>{project.priority}</span>
+                <span style={{ color: "var(--accent)", fontWeight: 700, fontSize: 13 }}>{project.priority}{project.pending ? " · Queued offline" : ""}</span>
               </div>
               {project.description ? (
                 <p style={{ color: "var(--muted)", lineHeight: 1.6, margin: 0 }}>{project.description}</p>

@@ -2,6 +2,7 @@
 
 import { type FormEvent, useMemo, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { enqueueOperation } from "@/lib/offline/db";
 import {
   NOTE_TYPES,
   matchesNoteQuery,
@@ -16,6 +17,8 @@ export type NoteRow = {
   note_type: NoteType;
   owner_id: string;
   updated_at: string;
+  version: number;
+  pending?: boolean;
 };
 
 export function NoteBoard({
@@ -72,6 +75,67 @@ export function NoteBoard({
       setErrors(validation.errors);
       return;
     }
+    const payload = {
+      title: validation.value.title,
+      plain_text: validation.value.body || null,
+      content: { type: "plain", text: validation.value.body },
+      note_type: validation.value.noteType,
+      updated_by: currentUserId,
+    };
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      try {
+        if (editingId) {
+          const existing = notes.find((note) => note.id === editingId);
+          await enqueueOperation({
+            id: crypto.randomUUID(),
+            userId: currentUserId,
+            workspaceId,
+            table: "notes",
+            type: "UPDATE",
+            entityId: editingId,
+            payload,
+            baseVersion: existing?.pending ? null : (existing?.version ?? null),
+            status: "PENDING",
+            attempts: 0,
+            createdAt: new Date().toISOString(),
+            lastError: null,
+          });
+          setNotes((current) =>
+            current.map((note) =>
+              note.id === editingId
+                ? { ...note, title: payload.title, plain_text: payload.plain_text, note_type: payload.note_type, updated_at: new Date().toISOString(), version: note.version + 1, pending: true }
+                : note,
+            ),
+          );
+        } else {
+          const id = crypto.randomUUID();
+          await enqueueOperation({
+            id: crypto.randomUUID(),
+            userId: currentUserId,
+            workspaceId,
+            table: "notes",
+            type: "CREATE",
+            entityId: id,
+            payload: { id, workspace_id: workspaceId, owner_id: currentUserId, created_by: currentUserId, ...payload },
+            baseVersion: null,
+            status: "PENDING",
+            attempts: 0,
+            createdAt: new Date().toISOString(),
+            lastError: null,
+          });
+          setNotes((current) => [
+            { id, title: payload.title, plain_text: payload.plain_text, note_type: payload.note_type, owner_id: currentUserId, updated_at: new Date().toISOString(), version: 1, pending: true },
+            ...current,
+          ]);
+        }
+        resetForm();
+      } catch {
+        setErrors(["You are offline and this browser cannot queue changes locally."]);
+      }
+      return;
+    }
+
     const supabase = createSupabaseBrowserClient();
     if (!supabase) {
       setErrors(["Supabase is not configured for this environment."]);
@@ -80,13 +144,6 @@ export function NoteBoard({
 
     setBusy(true);
     try {
-      const payload = {
-        title: validation.value.title,
-        plain_text: validation.value.body || null,
-        content: { type: "plain", text: validation.value.body },
-        note_type: validation.value.noteType,
-        updated_by: currentUserId,
-      };
 
       if (editingId) {
         const { error } = await supabase
@@ -107,6 +164,8 @@ export function NoteBoard({
                   plain_text: payload.plain_text,
                   note_type: payload.note_type,
                   updated_at: new Date().toISOString(),
+                  version: note.version + 1,
+                  pending: false,
                 }
               : note,
           ),
@@ -132,6 +191,7 @@ export function NoteBoard({
             note_type: payload.note_type,
             owner_id: currentUserId,
             updated_at: new Date().toISOString(),
+            version: 1,
           },
           ...current,
         ]);
@@ -143,6 +203,30 @@ export function NoteBoard({
   }
 
   async function deleteNote(note: NoteRow) {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setErrors([]);
+      try {
+        await enqueueOperation({
+          id: crypto.randomUUID(),
+          userId: currentUserId,
+          workspaceId,
+          table: "notes",
+          type: "DELETE",
+          entityId: note.id,
+          payload: { deleted_at: new Date().toISOString(), updated_by: currentUserId },
+          baseVersion: note.pending ? null : note.version,
+          status: "PENDING",
+          attempts: 0,
+          createdAt: new Date().toISOString(),
+          lastError: null,
+        });
+        setNotes((current) => current.filter((item) => item.id !== note.id));
+        if (editingId === note.id) resetForm();
+      } catch {
+        setErrors(["You are offline and this browser cannot queue changes locally."]);
+      }
+      return;
+    }
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
     setBusy(true);
@@ -249,7 +333,7 @@ export function NoteBoard({
             >
               <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
                 <strong style={{ fontSize: 18 }}>{note.title}</strong>
-                <span style={{ color: "var(--accent)", fontWeight: 700, fontSize: 12 }}>{note.note_type}</span>
+                <span style={{ color: "var(--accent)", fontWeight: 700, fontSize: 12 }}>{note.note_type}{note.pending ? " · Queued offline" : ""}</span>
               </div>
               {note.plain_text ? (
                 <p style={{ color: "var(--muted)", lineHeight: 1.6, margin: 0, whiteSpace: "pre-wrap" }}>

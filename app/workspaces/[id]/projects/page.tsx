@@ -31,7 +31,7 @@ export default async function WorkspaceProjectsPage({
 
   const { data: projectData, error: projectError } = await supabase
     .from("projects")
-    .select("id,name,description,status,priority,start_date,target_date,owner_id,created_at")
+    .select("id,name,description,status,priority,start_date,target_date,owner_id,created_at,version")
     .eq("workspace_id", id)
     .is("deleted_at", null)
     .order("created_at", { ascending: false });

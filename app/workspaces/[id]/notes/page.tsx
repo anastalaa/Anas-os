@@ -31,7 +31,7 @@ export default async function WorkspaceNotesPage({
 
   const { data: noteData, error } = await supabase
     .from("notes")
-    .select("id,title,plain_text,note_type,owner_id,updated_at")
+    .select("id,title,plain_text,note_type,owner_id,updated_at,version")
     .eq("workspace_id", id)
     .is("deleted_at", null)
     .order("updated_at", { ascending: false })
