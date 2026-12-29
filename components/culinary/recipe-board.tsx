@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useMemo, useState } from "react";
+import NumberFlow from "@number-flow/react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { matchesQuery } from "@/lib/ai/proposal";
 import {
@@ -274,8 +275,17 @@ export function RecipeBoard({
                   {recipe.servings} servings · prep {recipe.prep_minutes} min · cook {recipe.cook_minutes} min
                 </p>
                 <p style={{ margin: 0, fontWeight: 700 }}>
-                  Cost {formatMad(totalCostCents(scaled))} ·{" "}
-                  {formatMad(costPerServingCents(scaled, shownServings))} / serving
+                  Cost{" "}
+                  <NumberFlow
+                    value={totalCostCents(scaled) / 100}
+                    format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                  />{" "}
+                  MAD ·{" "}
+                  <NumberFlow
+                    value={costPerServingCents(scaled, shownServings) / 100}
+                    format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                  />{" "}
+                  MAD / serving
                 </p>
                 <ul style={{ margin: 0, paddingLeft: 18, color: "var(--muted)", lineHeight: 1.7 }}>
                   {scaled.map((item, index) => (

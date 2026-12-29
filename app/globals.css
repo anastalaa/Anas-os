@@ -38,6 +38,14 @@
   --font-display: var(--font-fraunces), Georgia, serif;
   --font-grotesk: var(--font-space-grotesk), var(--font-sans);
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* Motion tokens: mirror lib/motion/tokens.ts. Fast start, long settle;
+     overshoot only on press feedback, never on layout. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-press: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --duration-press: 160ms;
+  --duration-hover: 180ms;
 }
 
 html, body { margin: 0; min-height: 100%; }
@@ -95,7 +103,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 a.glass, .glass-hover {
-  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+  transition: transform var(--duration-hover) var(--ease-out), border-color var(--duration-hover) var(--ease-out), background var(--duration-hover) var(--ease-out);
 }
 
 a.glass:hover, .glass-hover:hover {
@@ -166,7 +174,7 @@ a.glass:hover, .glass-hover:hover {
   padding: 11px 20px;
   font-weight: 700;
   box-shadow: 0 14px 34px rgba(198, 142, 70, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.75);
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  transition: transform var(--duration-press) var(--ease-out), box-shadow var(--duration-press) var(--ease-out);
 }
 
 .btn-gold:hover {
@@ -185,7 +193,7 @@ a.glass:hover, .glass-hover:hover {
   box-shadow: inset 0 1px 0 var(--glass-highlight);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
-  transition: transform 160ms ease, border-color 160ms ease;
+  transition: transform var(--duration-press) var(--ease-out), border-color var(--duration-press) var(--ease-out);
 }
 
 .btn-glass:hover {
@@ -237,9 +245,12 @@ input::placeholder, textarea::placeholder { color: rgba(185, 196, 209, 0.75); }
   :root { --glass-blur: blur(16px) saturate(150%); }
 }
 
+.btn-gold:active, .btn-glass:active { transform: scale(0.97); transition-timing-function: var(--ease-press); }
+
 @media (prefers-reduced-motion: reduce) {
   a.glass, .glass-hover, .btn-gold, .btn-glass { transition: none; }
-  a.glass:hover, .glass-hover:hover, .btn-gold:hover, .btn-glass:hover { transform: none; }
+  a.glass:hover, .glass-hover:hover, .btn-gold:hover, .btn-glass:hover,
+  .btn-gold:active, .btn-glass:active { transform: none; }
 }
 
 /* ---------- Workspace navigation: rail on desktop, tab bar on mobile ---------- */
@@ -287,7 +298,7 @@ input::placeholder, textarea::placeholder { color: rgba(185, 196, 209, 0.75); }
   font-size: 11.5px;
   font-weight: 600;
   line-height: 1;
-  transition: color 160ms ease, background 160ms ease, transform 160ms ease;
+  transition: color var(--duration-press) var(--ease-out), transform var(--duration-press) var(--ease-out);
 }
 
 .workspace-nav-item:hover {
@@ -295,13 +306,18 @@ input::placeholder, textarea::placeholder { color: rgba(185, 196, 209, 0.75); }
   transform: translateY(-1px);
 }
 
-.workspace-nav-item.is-active {
-  color: var(--text);
+.workspace-nav-item { position: relative; isolation: isolate; }
+.workspace-nav-item:active { transform: scale(0.96); }
+.workspace-nav-capsule {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 999px;
   background: linear-gradient(150deg, rgba(238, 196, 124, 0.42), rgba(238, 196, 124, 0.16));
   border: 1px solid rgba(238, 196, 124, 0.5);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 10px 26px rgba(198, 142, 70, 0.28);
-  padding: 8px 7px 6px;
 }
+.workspace-nav-item.is-active { color: var(--text); }
 
 .workspace-nav-item.is-active svg {
   color: var(--gold);
@@ -341,11 +357,10 @@ input::placeholder, textarea::placeholder { color: rgba(185, 196, 209, 0.75); }
     min-width: 0;
     padding: 9px 2px 7px;
   }
-  .workspace-nav-item.is-active { padding: 8px 1px 6px; }
   .workspace-content { padding-bottom: 104px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .workspace-nav-item { transition: none; }
-  .workspace-nav-item:hover { transform: none; }
+  .workspace-nav-item:hover, .workspace-nav-item:active { transform: none; }
 }

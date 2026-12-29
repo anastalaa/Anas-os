@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion, MotionConfig } from "motion/react";
+import { SPRING_NAV } from "@/lib/motion/tokens";
 
 /**
  * Liquid glass workspace navigation.
@@ -44,6 +46,7 @@ export function WorkspaceNav({ workspaceId }: { workspaceId: string }) {
   const base = `/workspaces/${workspaceId}`;
 
   return (
+    <MotionConfig reducedMotion="user">
     <nav className="workspace-nav glass" aria-label="Workspace">
       <Link href="/dashboard" className="workspace-nav-logo" aria-label="ANAS OS Command Center">
         A
@@ -63,12 +66,21 @@ export function WorkspaceNav({ workspaceId }: { workspaceId: string }) {
               item.mobile ? "" : " is-desktop-only"
             }`}
           >
+            {active ? (
+              <motion.span
+                className="workspace-nav-capsule"
+                layoutId="workspace-nav-active"
+                transition={SPRING_NAV}
+                aria-hidden="true"
+              />
+            ) : null}
             <NavIcon name={item.icon} />
             <span>{item.label}</span>
           </Link>
         );
       })}
     </nav>
+    </MotionConfig>
   );
 }
 

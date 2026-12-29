@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Reveal } from "@/components/motion/reveal";
 
 /**
  * ANAS OS home: liquid glass over the Midnight x Golden Hour x Industrial
@@ -85,6 +86,7 @@ export default function HomePage() {
           </span>
         </header>
 
+        <Reveal>
         <p className="eyebrow" style={{ marginTop: 64 }}>
           ANAS OS · Private · Invite-only
         </p>
@@ -101,6 +103,7 @@ export default function HomePage() {
           family, career, culinary work, projects, knowledge, documents and AI —
           in one calm place, under your control, with no public registration.
         </p>
+        </Reveal>
 
         <div style={{ display: "flex", gap: 10, marginTop: 30, flexWrap: "wrap" }}>
           {principles.map((principle) => (
@@ -118,11 +121,11 @@ export default function HomePage() {
             marginTop: 44,
           }}
         >
-          {modules.map((module) => (
+          {modules.map((module, index) => (
+            <Reveal key={module.title} delay={index * 0.06} style={{ height: "100%" }}>
             <article
-              key={module.title}
               className={`glass${module.tint}`}
-              style={{ padding: 26, display: "grid", gap: 10, alignContent: "start" }}
+              style={{ padding: 26, display: "grid", gap: 10, alignContent: "start", height: "100%" }}
             >
               <span className="mono-label" style={{ color: "var(--gold)" }}>
                 {module.index}
@@ -134,6 +137,7 @@ export default function HomePage() {
                 {module.description}
               </p>
             </article>
+            </Reveal>
           ))}
         </div>
 
