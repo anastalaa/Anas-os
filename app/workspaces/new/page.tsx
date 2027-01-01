@@ -11,9 +11,8 @@ import {
 } from "@/lib/workspaces/workspace";
 
 const TYPE_LABELS: Record<(typeof WORKSPACE_TYPES)[number], string> = {
-  PERSONAL: "Personal — only you by default",
-  FAMILY: "Family — selected family members",
-  PROFESSIONAL: "Professional — work and career",
+  COMPANY: "Company — the whole business, all departments",
+  DEPARTMENT: "Department — one part of the company, managed separately",
   PROJECT: "Project — one focused project",
   SHARED: "Shared — invited collaborators",
 };
@@ -23,7 +22,7 @@ export default function NewWorkspacePage() {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
-  const [type, setType] = useState<string>("PERSONAL");
+  const [type, setType] = useState<string>("COMPANY");
   const [description, setDescription] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);

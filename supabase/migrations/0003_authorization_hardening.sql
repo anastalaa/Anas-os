@@ -1,4 +1,4 @@
--- ANAS OS authorization hardening
+-- Operavia authorization hardening
 -- Requires 0001_core_foundation.sql and 0002_role_permissions.sql.
 -- This migration is intentionally not a production deployment action.
 

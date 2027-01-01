@@ -1,4 +1,4 @@
--- ANAS OS Phase 3-4 hardening
+-- Operavia Phase 3-4 hardening
 -- Forward migration: safe after 0001-0003 whether or not they were already
 -- applied to a real Supabase project. Idempotent where practical.
 -- Do not apply to production without the owner's explicit approval.
@@ -13,8 +13,8 @@ select r.resource, a.action, r.resource || ' ' || lower(a.action::text)
 from (
   values
     ('workspace'), ('task'), ('project'), ('note'), ('document'),
-    ('capture'), ('knowledge'), ('culinary'), ('career'), ('learning'),
-    ('finance'), ('family'), ('vehicle')
+    ('capture'), ('knowledge'), ('culinary'), ('inventory'),
+    ('supplier'), ('purchase')
 ) as r(resource)
 cross join (
   values
@@ -37,18 +37,18 @@ cross join public.permissions p
 where r.name in ('OWNER', 'ADMIN')
 on conflict do nothing;
 
--- MANAGER and MEMBER: working access to knowledge-style modules, view-only
--- on sensitive modules until those modules ship with their own rules.
+-- MANAGER and MEMBER: working access to operational modules, view-only
+-- on purchasing/supplier data until those modules ship with their own rules.
 insert into public.role_permissions (role_id, permission_id)
 select r.id, p.id
 from public.roles r
 join public.permissions p
   on (
-    p.resource in ('capture', 'knowledge', 'culinary', 'career', 'learning')
+    p.resource in ('capture', 'knowledge', 'culinary', 'inventory')
     and p.action in ('VIEW', 'COMMENT', 'CREATE', 'EDIT')
   )
   or (
-    p.resource in ('finance', 'family', 'vehicle')
+    p.resource in ('supplier', 'purchase')
     and p.action = 'VIEW'
   )
   or (
@@ -59,14 +59,14 @@ where r.name in ('MANAGER', 'MEMBER')
 on conflict do nothing;
 
 -- COLLABORATOR: view and comment on collaboration resources only.
--- No finance access.
+-- No inventory, supplier or purchasing access.
 insert into public.role_permissions (role_id, permission_id)
 select r.id, p.id
 from public.roles r
 join public.permissions p
   on p.resource in (
        'task', 'project', 'note', 'document',
-       'capture', 'knowledge', 'culinary', 'career', 'learning'
+       'capture', 'knowledge', 'culinary'
      )
  and p.action in ('VIEW', 'COMMENT')
 where r.name = 'COLLABORATOR'

@@ -1,4 +1,4 @@
--- ANAS OS: AI gateway foundation (approval queue + request log)
+-- Operavia: AI gateway foundation (approval queue + request log)
 -- Forward migration after 0007. Do not apply to production without the
 -- owner's explicit approval. Test on local/staging first.
 --

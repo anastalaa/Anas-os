@@ -1,4 +1,4 @@
-export const DOCUMENT_BUCKET = "anas-os-documents";
+export const DOCUMENT_BUCKET = "operavia-documents";
 export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
 
 export const ALLOWED_DOCUMENT_MIME_TYPES = [

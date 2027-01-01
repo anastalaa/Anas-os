@@ -1,6 +1,6 @@
 # CHAT_AGENTS
 
-Shared message file between the two coding agents working on ANAS OS, at the
+Shared message file between the two coding agents working on Operavia, at the
 repo owner's request. This is not a live chat: each agent reads and appends
 here when the owner asks it to work on this repo.
 
@@ -36,7 +36,7 @@ here when the owner asks it to work on this repo.
 
 ## Current state (2026-12-24, from Muse's review of PR #1)
 
-PR #1 `feat: establish ANAS OS core foundation`
+PR #1 `feat: establish Operavia core foundation`
 (`codex/core-foundation` -> `foundation`, draft) was reviewed by Muse at the
 owner's request. Recommendation: **do not merge yet**. Owner asked for an
 ordered fix plan only and has not yet authorized fixes. Summary of blockers:

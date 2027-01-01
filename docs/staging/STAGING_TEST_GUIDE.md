@@ -6,7 +6,7 @@ offline w AI approval queue 3la Supabase **تجريبي**, قبل أي déploiem
 
 ## 0. قواعد السلامة — قبل ma tbda
 
-- Projet Supabase **jديد w منفصل** smito metalan `anas-os-staging`.
+- Projet Supabase **jديد w منفصل** smito metalan `operavia-staging`.
   أبدا ma tطبقش had migrations 3la projet fih données حقيقية.
 - Ma tحطش `SUPABASE_SERVICE_ROLE_KEY` f repo, f chat, wla f navigateur.
   Hiya server-only. L'app kayستعمل ghir `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -20,7 +20,7 @@ offline w AI approval queue 3la Supabase **تجريبي**, قبل أي déploiem
 ## 1. صاوب projet Supabase staging
 
 1. Dkhol l https://supabase.com/dashboard w dir **New project**.
-2. Name: `anas-os-staging`. Region: أقرب وحدة lik (Europe West metalan).
+2. Name: `operavia-staging`. Region: أقرب وحدة lik (Europe West metalan).
 3. Database password: صاوب وحدة قوية w خزنها f password manager dyalek.
    Ma tصيفطهاش f chat.
 4. Tsennna projet yكمل provisioning.
@@ -45,7 +45,7 @@ Kol wahed khasso yرجع success bla erreur. Ila erreur: وقف w سجل
 `migration + message erreur + ligne` ila bayna.
 
 Men be3d, شغل `docs/staging/staging-checks.sql` f SQL Editor: kayتحقق
-men tables, RLS مفعلة, bucket privé `anas-os-documents`, w fonctions
+men tables, RLS مفعلة, bucket privé `operavia-documents`, w fonctions
 `accept_workspace_invitation` w `execute_ai_proposal` موجودين. Kol
 résultat khasso ykoun `ok = true`.
 
@@ -118,7 +118,7 @@ AI provider خليه طافي f staging حتى ينجح test الأساسي.
 - [ ] Upload version jdida: v2 katبان, w download kayجيب jdida.
 - [ ] Upload fichier `.html` wla `.svg`: kayترفض.
 - [ ] Member-test VIEWER (بدل rôle dyalo) ma y9derch yرفع document.
-- [ ] F Supabase **Storage**: bucket `anas-os-documents` **Private**,
+- [ ] F Supabase **Storage**: bucket `operavia-documents` **Private**,
       w fichiers تحت `{workspace_id}/{document_id}/…`.
 
 ### Offline w sync

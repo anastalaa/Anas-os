@@ -11,7 +11,7 @@ describe("slugifyWorkspaceName", () => {
   });
 
   it("collapses repeated separators and trims hyphens", () => {
-    expect(slugifyWorkspaceName("  --ANAS   OS--  ")).toBe("anas-os");
+    expect(slugifyWorkspaceName("  --OPERAVIA--  ")).toBe("operavia");
   });
 });
 
@@ -19,7 +19,7 @@ describe("validateWorkspaceInput", () => {
   const valid = {
     name: "Personal",
     slug: "personal",
-    type: "PERSONAL",
+    type: "COMPANY",
     description: "My private workspace",
   };
 

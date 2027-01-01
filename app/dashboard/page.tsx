@@ -75,7 +75,7 @@ export default async function DashboardPage() {
             <strong>No workspace yet</strong>
             <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>
               Create your first workspace — personal is the usual start. You
-              become its owner and can invite family or collaborators later,
+              become its owner and can invite your team or collaborators later,
               with roles you control.
             </p>
             <Link href="/workspaces/new" style={{ color: "var(--accent)", fontWeight: 700 }}>

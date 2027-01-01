@@ -17,7 +17,7 @@ const modules = [
   {
     index: "02",
     title: "Projects",
-    description: "Personal, family and professional projects with their own members and roles.",
+    description: "Company and department projects with their own members and roles.",
     tint: "",
   },
   {
@@ -40,6 +40,12 @@ const modules = [
   },
   {
     index: "06",
+    title: "Inventory",
+    description: "Stock, movements and counts per department, with alerts and full audit. Slice 1 in construction.",
+    tint: " glass-olive",
+  },
+  {
+    index: "07",
     title: "AI Assistant",
     description: "Proposes actions and waits for your approval. It never exceeds the role of the human it serves.",
     tint: " glass-amber",
@@ -74,7 +80,7 @@ export default function HomePage() {
             <strong className="grotesk" style={{ fontSize: 22, letterSpacing: "0.02em" }}>
               <span style={{ color: "var(--gold)" }}>O</span>peravia
             </strong>
-            <span className="mono-label">Private operating system</span>
+            <span className="mono-label">Inventory &amp; operations control</span>
           </span>
           <span style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Link href="/login" className="btn-glass">
@@ -99,9 +105,9 @@ export default function HomePage() {
           Voici ton systeme.
         </h1>
         <p style={{ color: "var(--muted)", fontSize: 19, lineHeight: 1.65, maxWidth: 740, margin: 0 }}>
-          A private, modular, offline-first operating system for personal life,
-          family, career, culinary work, projects, knowledge, documents and AI —
-          in one calm place, under your control, with no public registration.
+          A private, modular, offline-first platform to control inventory and
+          operations department by department — stock, culinary costing, tasks,
+          documents and AI, each part managed separately, under your control.
         </p>
         </Reveal>
 

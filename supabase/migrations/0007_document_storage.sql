@@ -1,4 +1,4 @@
--- ANAS OS: private document storage
+-- Operavia: private document storage
 -- Forward migration after 0006. Do not apply to production without the
 -- owner's explicit approval. Test on local/staging Supabase first.
 --
@@ -8,7 +8,7 @@
 -- protected metadata row never has an unprotected file behind it.
 
 insert into storage.buckets (id, name, public, file_size_limit)
-values ('anas-os-documents', 'anas-os-documents', false, 26214400)
+values ('operavia-documents', 'operavia-documents', false, 26214400)
 on conflict (id) do update
   set public = false,
       file_size_limit = excluded.file_size_limit;
@@ -30,7 +30,7 @@ $$;
 drop policy if exists anas_documents_select on storage.objects;
 create policy anas_documents_select on storage.objects
 for select using (
-  bucket_id = 'anas-os-documents'
+  bucket_id = 'operavia-documents'
   and public.has_workspace_permission(
     public.storage_workspace_id(name), 'document', 'VIEW'
   )
@@ -39,7 +39,7 @@ for select using (
 drop policy if exists anas_documents_insert on storage.objects;
 create policy anas_documents_insert on storage.objects
 for insert with check (
-  bucket_id = 'anas-os-documents'
+  bucket_id = 'operavia-documents'
   and (
     public.has_workspace_permission(
       public.storage_workspace_id(name), 'document', 'CREATE'
@@ -53,12 +53,12 @@ for insert with check (
 drop policy if exists anas_documents_update on storage.objects;
 create policy anas_documents_update on storage.objects
 for update using (
-  bucket_id = 'anas-os-documents'
+  bucket_id = 'operavia-documents'
   and public.has_workspace_permission(
     public.storage_workspace_id(name), 'document', 'EDIT'
   )
 ) with check (
-  bucket_id = 'anas-os-documents'
+  bucket_id = 'operavia-documents'
   and public.has_workspace_permission(
     public.storage_workspace_id(name), 'document', 'EDIT'
   )
@@ -67,7 +67,7 @@ for update using (
 drop policy if exists anas_documents_delete on storage.objects;
 create policy anas_documents_delete on storage.objects
 for delete using (
-  bucket_id = 'anas-os-documents'
+  bucket_id = 'operavia-documents'
   and public.has_workspace_permission(
     public.storage_workspace_id(name), 'document', 'DELETE'
   )

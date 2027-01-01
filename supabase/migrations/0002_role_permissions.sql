@@ -1,4 +1,4 @@
--- ANAS OS role-permission seed
+-- Operavia role-permission seed
 -- Idempotent: safe to apply after 0001_core_foundation.sql.
 
 insert into public.role_permissions (role_id, permission_id)

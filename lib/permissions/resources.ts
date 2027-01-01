@@ -7,11 +7,9 @@ export const RESOURCE_TYPES = [
   "capture",
   "knowledge",
   "culinary",
-  "career",
-  "learning",
-  "finance",
-  "family",
-  "vehicle",
+  "inventory",
+  "supplier",
+  "purchase",
 ] as const;
 
 export type ResourceType = (typeof RESOURCE_TYPES)[number];

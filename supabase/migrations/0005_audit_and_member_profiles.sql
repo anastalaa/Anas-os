@@ -1,4 +1,4 @@
--- ANAS OS: audit trail for workspace content + member profile visibility
+-- Operavia: audit trail for workspace content + member profile visibility
 -- Forward migration after 0004. Do not apply to production without the
 -- owner's explicit approval. Test on local/staging first.
 

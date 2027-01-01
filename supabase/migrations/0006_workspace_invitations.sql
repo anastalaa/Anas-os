@@ -1,4 +1,4 @@
--- ANAS OS: workspace invitations
+-- Operavia: workspace invitations
 -- Forward migration after 0005. Do not apply to production without the
 -- owner's explicit approval. Test on local/staging first.
 --

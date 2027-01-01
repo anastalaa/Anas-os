@@ -1,6 +1,7 @@
 # Operavia
 
-Private, modular, offline-first personal and professional operating system.
+Private, modular, offline-first inventory and operations platform for a
+restaurant/company — each department managed separately, under full control.
 
 ## Principles
 - User-owned data
@@ -27,11 +28,11 @@ The `codex/core-foundation` branch now contains the executable application shell
 Production credentials and production database changes are intentionally not included in source control.
 
 ## Security warning
-This repository is currently public. Do not commit personal, family, financial, authentication, production, or other private Operavia data. The repository should be switched to private before real personal data or production configuration is introduced.
+This repository is currently public. Do not commit company, financial, authentication, production, or other private Operavia data. The repository should be switched to private before real company data or production configuration is introduced.
 
 ## Documentation
-- `ANAS_OS_CONSTITUTION.md`
-- `ANAS_OS_ENGINEERING.md`
+- `OPERAVIA_CONSTITUTION.md`
+- `OPERAVIA_ENGINEERING.md`
 - `supabase/migrations/0001_core_foundation.sql`
 - `docs/architecture/`
 - `docs/security/`

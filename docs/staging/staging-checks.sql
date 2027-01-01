@@ -42,7 +42,7 @@ union all
 select 'documents bucket exists and is private',
   exists (
     select 1 from storage.buckets
-    where id = 'anas-os-documents' and public = false
+    where id = 'operavia-documents' and public = false
   )
 union all
 select 'accept_workspace_invitation function exists',

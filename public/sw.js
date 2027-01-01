@@ -1,9 +1,9 @@
-/* ANAS OS service worker.
+/* Operavia service worker.
    Caches only the app shell and static assets. Authenticated pages, API
    calls, and Supabase traffic are never cached: private data must not sit
    in a shared browser cache. Offline edits queue in IndexedDB instead. */
 
-const CACHE = "anas-os-shell-v1";
+const CACHE = "operavia-shell-v1";
 const SHELL = ["/offline", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -40,7 +40,7 @@ self.addEventListener("fetch", (event) => {
         caches.match("/offline").then(
           (cached) =>
             cached ||
-            new Response("ANAS OS is offline.", {
+            new Response("Operavia is offline.", {
               headers: { "Content-Type": "text/plain" },
             }),
         ),

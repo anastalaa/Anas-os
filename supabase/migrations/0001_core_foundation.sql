@@ -1,10 +1,10 @@
--- ANAS OS core foundation
+-- Operavia core foundation
 -- Production application of this migration requires an explicit deployment decision.
 
 create extension if not exists pgcrypto;
 create extension if not exists vector;
 
-create type public.workspace_type as enum ('PERSONAL', 'FAMILY', 'PROFESSIONAL', 'PROJECT', 'SHARED');
+create type public.workspace_type as enum ('COMPANY', 'DEPARTMENT', 'PROJECT', 'SHARED');
 create type public.member_status as enum ('INVITED', 'ACTIVE', 'SUSPENDED', 'REMOVED');
 create type public.role_name as enum ('OWNER', 'ADMIN', 'MANAGER', 'MEMBER', 'COLLABORATOR', 'VIEWER');
 create type public.permission_action as enum ('VIEW', 'COMMENT', 'CREATE', 'EDIT', 'DELETE', 'EXPORT', 'SHARE', 'ADMIN');

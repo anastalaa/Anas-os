@@ -1,7 +1,6 @@
 export const WORKSPACE_TYPES = [
-  "PERSONAL",
-  "FAMILY",
-  "PROFESSIONAL",
+  "COMPANY",
+  "DEPARTMENT",
   "PROJECT",
   "SHARED",
 ] as const;

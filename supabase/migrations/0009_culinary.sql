@@ -1,4 +1,4 @@
--- ANAS OS: Culinary module (recipes with deterministic costing)
+-- Operavia: Culinary module (recipes with deterministic costing)
 -- Forward migration after 0008. Do not apply to production without the
 -- owner's explicit approval. Test on local/staging first.
 --
