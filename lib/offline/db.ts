@@ -11,7 +11,7 @@ import {
  * keys/payloads, and cleared on sign-out so a shared device keeps nothing.
  */
 
-const DB_NAME = "anas-os";
+const DB_NAME = "operavia";
 const DB_VERSION = 1;
 
 function openDb(): Promise<IDBDatabase> {

@@ -1,6 +1,6 @@
 # Animation libraries — decision record (2026-12-29)
 
-Reviewed eight UI animation libraries against the actual ANAS OS stack
+Reviewed eight UI animation libraries against the actual Operavia stack
 (Next.js 16, React 19, no Tailwind, no shadcn, custom liquid-glass CSS).
 Installing all eight would duplicate engines and import component systems
 built for a stack this project does not use. Two were adopted, three were
@@ -15,7 +15,7 @@ used as patterns, three were deferred with a named trigger.
 | Magic UI (`magicuidesign/magicui`, MIT core, Pro paid) | Pattern only | 150+ copy-paste components built on Tailwind + shadcn, neither present here. Micro-interaction feel (press scale, completion states) is native CSS/Motion instead. |
 | Animate UI (`imskyleen/animate-ui`, MIT + Commons Clause) | Pattern only | Same Tailwind/shadcn assumption and Commons Clause. Toggle/button bounce becomes `--ease-press` overshoot on `:active` only. |
 | dnd kit (`clauderic/dnd-kit`, MIT) | Deferred | Right tool for Tasks/Projects reordering, but there is no ordering column in the schema yet. Dragging without persistence would be fake. Trigger: a migration adding `sort_order` (+ RLS + offline-queue handling), then `@dnd-kit/react`. Note the new React adapter is pre-1.0 (0.5.x); pin exact. |
-| Liquid Glass React (`rdev/liquid-glass-react`, MIT) | Deferred | True refraction is Chromium-only; Safari/Firefox get flat blur (README). Last commit June 2025, ~33 kB gz, known centering quirk. ANAS OS already has a liquid-glass CSS system with an opaque fallback. Trigger: a hero/marketing surface where Chromium refraction is worth it, never core navigation. |
+| Liquid Glass React (`rdev/liquid-glass-react`, MIT) | Deferred | True refraction is Chromium-only; Safari/Firefox get flat blur (README). Last commit June 2025, ~33 kB gz, known centering quirk. Operavia already has a liquid-glass CSS system with an opaque fallback. Trigger: a hero/marketing surface where Chromium refraction is worth it, never core navigation. |
 
 ## Easing language
 

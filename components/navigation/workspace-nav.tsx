@@ -48,8 +48,8 @@ export function WorkspaceNav({ workspaceId }: { workspaceId: string }) {
   return (
     <MotionConfig reducedMotion="user">
     <nav className="workspace-nav glass" aria-label="Workspace">
-      <Link href="/dashboard" className="workspace-nav-logo" aria-label="ANAS OS Command Center">
-        A
+      <Link href="/dashboard" className="workspace-nav-logo" aria-label="Operavia Command Center">
+        O
       </Link>
       {ITEMS.map((item) => {
         const href = item.segment ? `${base}/${item.segment}` : base;

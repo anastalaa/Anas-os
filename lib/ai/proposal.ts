@@ -122,7 +122,7 @@ export function summarizeProposal(
     case "SHARE_WORKSPACE":
       return "Share workspace access (sensitive)";
     case "EXTERNAL_SEND":
-      return "Send something outside ANAS OS (sensitive)";
+      return "Send something outside Operavia (sensitive)";
   }
 }
 

@@ -61,7 +61,7 @@ function LoginForm() {
   return (
     <main className="shell" style={{ display: "grid", placeItems: "center" }}>
       <section className="glass glass-panel" style={{ width: "100%", maxWidth: 440, padding: 36 }}>
-        <p className="eyebrow">ANAS OS · Private · Invite-only</p>
+        <p className="eyebrow">Operavia · Private · Invite-only</p>
         <h1 className="display-serif" style={{ margin: "16px 0 10px", fontSize: 40, lineHeight: 1.05 }}>Sign in</h1>
         <p style={{ color: "var(--muted)", lineHeight: 1.5 }}>
           Access your private command center.
@@ -106,7 +106,7 @@ function LoginForm() {
           </Link>
         </form>
         <p style={{ color: "var(--muted)", fontSize: 13, lineHeight: 1.5, marginTop: 20 }}>
-          ANAS OS is private and invite-only. There is no public registration;
+          Operavia is private and invite-only. There is no public registration;
           accounts are created by the owner.
         </p>
       </section>

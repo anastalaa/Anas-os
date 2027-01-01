@@ -1,4 +1,4 @@
-# ANAS OS — Guide test staging (Darija)
+# Operavia — Guide test staging (Darija)
 
 Objectif: nتحققو men migrations `0001 → 0009`, RLS, invitations, storage,
 offline w AI approval queue 3la Supabase **تجريبي**, قبل أي déploiement
@@ -51,7 +51,7 @@ résultat khasso ykoun `ok = true`.
 
 ## 3. صاوب comptes test
 
-ANAS OS invite-only: ma kinch inscription publique, donc comptes
+Operavia invite-only: ma kinch inscription publique, donc comptes
 kayتصاوبو men عند owner f Supabase.
 
 1. **Authentication → Users → Add user**: صاوب compte owner b email

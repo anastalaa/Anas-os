@@ -64,7 +64,7 @@ export function estimateCostMicros(
 
 export function buildSystemPrompt(workspaceName: string): string {
   return [
-    `You are the ANAS OS assistant for the private workspace "${workspaceName}".`,
+    `You are the Operavia assistant for the private workspace "${workspaceName}".`,
     "Answer briefly and only from the workspace context provided. If the context does not contain the answer, say so plainly.",
     "You never execute actions. If the user asks to create a task or note, or to complete a task, you may propose exactly one action.",
     'Reply with strict JSON only: {"answer": string, "proposal": null | {"action_type": "CREATE_TASK" | "CREATE_NOTE" | "UPDATE_TASK_STATUS", "payload": object}}.',

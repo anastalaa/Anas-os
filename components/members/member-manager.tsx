@@ -263,7 +263,7 @@ export function MemberManager({
         >
           <h2 style={{ fontSize: 22, margin: "0 0 8px" }}>Invite someone</h2>
           <p style={{ color: "var(--muted)", lineHeight: 1.6, marginTop: 0 }}>
-            ANAS OS is invite-only: the person needs an account with exactly
+            Operavia is invite-only: the person needs an account with exactly
             this email, created by the owner. The link works once, expires in
             7 days, and is shown only here — send it to them yourself.
           </p>

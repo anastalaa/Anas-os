@@ -1,12 +1,12 @@
-# ANAS OS — Architecture
+# Operavia — Architecture
 
 Status: working architecture, adopted 2026-12-24 at the owner's request.
 Owner: `anastalaa`. Development: Muse (Meta), taking over from the
 ChatGPT/Codex foundation work in PR #1. This document is the source of truth
-for how ANAS OS is built; when code and this document disagree, fix one of
+for how Operavia is built; when code and this document disagree, fix one of
 them in the same change — never let them drift silently.
 
-ANAS OS is a private, owner-led, modular, offline-first, permission-aware
+Operavia is a private, owner-led, modular, offline-first, permission-aware
 personal/professional operating system. It is not a public SaaS. No open
 signup, no data shared between users by default, no sensitive action without
 an explicit approval path, and no AI action beyond the permissions of the

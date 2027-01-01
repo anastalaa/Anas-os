@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Reveal } from "@/components/motion/reveal";
 
 /**
- * ANAS OS home: liquid glass over the Midnight x Golden Hour x Industrial
+ * Operavia home: liquid glass over the Midnight x Golden Hour x Industrial
  * mix. Private and invite-only, so this page introduces the system and
  * routes to sign-in; it never offers public registration.
  */
@@ -72,7 +72,7 @@ export default function HomePage() {
         >
           <span style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
             <strong className="grotesk" style={{ fontSize: 22, letterSpacing: "0.02em" }}>
-              <span style={{ color: "var(--gold)" }}>A</span> ANAS OS
+              <span style={{ color: "var(--gold)" }}>O</span>peravia
             </strong>
             <span className="mono-label">Private operating system</span>
           </span>
@@ -88,7 +88,7 @@ export default function HomePage() {
 
         <Reveal>
         <p className="eyebrow" style={{ marginTop: 64 }}>
-          ANAS OS · Private · Invite-only
+          Operavia · Private · Invite-only
         </p>
         <h1
           className="display-serif"

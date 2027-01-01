@@ -3,7 +3,7 @@ import { validateProjectInput } from "./project";
 
 describe("validateProjectInput", () => {
   const valid = {
-    name: "ANAS OS foundation",
+    name: "Operavia foundation",
     description: "Core platform",
     status: "ACTIVE",
     priority: "CRITICAL",

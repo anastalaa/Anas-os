@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "ANAS OS",
-    short_name: "ANAS OS",
+    name: "Operavia",
+    short_name: "Operavia",
     description: "Private personal and professional operating system",
     start_url: "/dashboard",
     display: "standalone",

@@ -47,7 +47,7 @@ export function AssistantBoard({
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
-      text: "Local mode: no external AI provider is connected and no data leaves ANAS OS. I can search what your role allows in this workspace, and propose actions — but I never execute anything without a recorded approval below. Try: task: …, note: …, done: …, or just type search words.",
+      text: "Local mode: no external AI provider is connected and no data leaves Operavia. I can search what your role allows in this workspace, and propose actions — but I never execute anything without a recorded approval below. Try: task: …, note: …, done: …, or just type search words.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -353,7 +353,7 @@ export function AssistantBoard({
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
           <strong>Assistant</strong>
           <span className="chip" style={{ color: "var(--accent)", fontSize: 13 }}>
-            Local mode · no external provider · no data leaves ANAS OS
+            Local mode · no external provider · no data leaves Operavia
           </span>
         </div>
 

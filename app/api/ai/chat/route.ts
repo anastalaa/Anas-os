@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
  *
  * Disabled by default: until the owner sets AI_PROVIDER_ENABLED=true plus
  * AI_API_KEY and AI_MODEL in server environment variables, this returns
- * 501 and no data leaves ANAS OS. When enabled, only the user's message
+ * 501 and no data leaves Operavia. When enabled, only the user's message
  * and a small permission-scoped context (matching titles/snippets the
  * user's role can already read through RLS) are sent to the provider.
  * Any proposed action still lands in the approval queue — this endpoint
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       {
         configured: false,
         error:
-          "AI provider is not connected yet. The owner must set AI_PROVIDER_ENABLED=true, AI_API_KEY, and AI_MODEL in server environment variables (see docs/ai/AI_PROVIDER_SETUP.md). Local mode keeps working and no data has left ANAS OS.",
+          "AI provider is not connected yet. The owner must set AI_PROVIDER_ENABLED=true, AI_API_KEY, and AI_MODEL in server environment variables (see docs/ai/AI_PROVIDER_SETUP.md). Local mode keeps working and no data has left Operavia.",
         missing: config.missing,
       },
       { status: 501 },

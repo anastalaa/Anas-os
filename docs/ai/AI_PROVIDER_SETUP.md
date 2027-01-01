@@ -1,7 +1,7 @@
-# ANAS OS — AI provider setup
+# Operavia — AI provider setup
 
 The assistant ships in **local mode**: deterministic commands + RLS-scoped
-search, no external calls, no data leaves ANAS OS. Connecting a provider
+search, no external calls, no data leaves Operavia. Connecting a provider
 is an explicit owner decision. This document is the switch.
 
 ## What changes when you enable a provider
@@ -29,7 +29,7 @@ is an explicit owner decision. This document is the switch.
    from that provider, under their terms and data policy.
 2. **Budget**: a monthly cap you are comfortable with.
 3. **Data boundary**: confirm you accept message + matching context
-   snippets leaving ANAS OS to that provider, per request, only when
+   snippets leaving Operavia to that provider, per request, only when
    someone presses "Ask AI provider".
 
 ## Configuration (server environment only)
@@ -74,4 +74,4 @@ local mode keeps working either way.
 
 Set `AI_PROVIDER_ENABLED=false` (or remove the key) and redeploy/restart.
 The endpoint returns 501, the UI explains local mode, and no further
-data leaves ANAS OS. Past `ai_requests` rows remain as your cost audit.
+data leaves Operavia. Past `ai_requests` rows remain as your cost audit.

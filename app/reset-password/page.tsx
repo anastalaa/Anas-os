@@ -60,7 +60,7 @@ export default function ResetPasswordPage() {
   return (
     <main className="shell" style={{ display: "grid", placeItems: "center" }}>
       <section className="glass glass-panel" style={{ width: "100%", maxWidth: 440, padding: 36 }}>
-        <p className="eyebrow">ANAS OS · Private · Invite-only</p>
+        <p className="eyebrow">Operavia · Private · Invite-only</p>
         <h1 className="display-serif" style={{ margin: "16px 0 10px", fontSize: 40, lineHeight: 1.05 }}>Set a new password</h1>
 
         {hasSession === null ? (

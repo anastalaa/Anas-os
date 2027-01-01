@@ -64,7 +64,7 @@ export default function AcceptInvitationPage() {
   return (
     <main className="shell" style={{ display: "grid", placeItems: "center" }}>
       <section className="glass glass-panel" style={{ width: "100%", maxWidth: 480, padding: 36 }}>
-        <p className="eyebrow">ANAS OS · Private · Invite-only</p>
+        <p className="eyebrow">Operavia · Private · Invite-only</p>
         <h1 className="display-serif" style={{ margin: "16px 0 10px", fontSize: 40, lineHeight: 1.05 }}>Workspace invitation</h1>
 
         {!checked ? (
@@ -73,7 +73,7 @@ export default function AcceptInvitationPage() {
           <>
             <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>
               Sign in with the exact email this invitation was sent to, then
-              open this link again. ANAS OS accounts are created by the owner —
+              open this link again. Operavia accounts are created by the owner —
               there is no public registration.
             </p>
             <p>

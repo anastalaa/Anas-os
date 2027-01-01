@@ -1,4 +1,4 @@
--- ANAS OS staging verification (read-only).
+-- Operavia staging verification (read-only).
 -- Run in the Supabase SQL Editor AFTER applying migrations 0001 -> 0009.
 -- Every row should return ok = true. This script changes nothing.
 

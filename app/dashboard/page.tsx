@@ -41,7 +41,7 @@ export default async function DashboardPage() {
     <main className="shell">
       <section className="shell-inner">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-          <p className="eyebrow">ANAS OS · PRIVATE · INVITE-ONLY</p>
+          <p className="eyebrow">Operavia · PRIVATE · INVITE-ONLY</p>
           <SignOutButton />
         </div>
         <h1 className="display-serif" style={{ fontSize: "clamp(2.8rem, 8vw, 5rem)", lineHeight: 1.02, margin: "18px 0 10px" }}>

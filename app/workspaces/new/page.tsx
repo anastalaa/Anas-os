@@ -88,7 +88,7 @@ export default function NewWorkspacePage() {
   return (
     <main className="shell" style={{ display: "grid", placeItems: "center" }}>
       <section className="glass glass-panel" style={{ width: "100%", maxWidth: 520, padding: 36 }}>
-        <p className="eyebrow">ANAS OS · Private · Invite-only</p>
+        <p className="eyebrow">Operavia · Private · Invite-only</p>
         <h1 className="display-serif" style={{ margin: "16px 0 10px", fontSize: 40, lineHeight: 1.05 }}>Create workspace</h1>
         <p style={{ color: "var(--muted)", lineHeight: 1.5 }}>
           A workspace is a private boundary for data and permissions. You will

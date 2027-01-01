@@ -21,7 +21,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ANAS OS",
+  title: "Operavia",
   description: "Private personal and professional operating system",
 };
 

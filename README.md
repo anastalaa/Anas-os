@@ -1,4 +1,4 @@
-# ANAS OS
+# Operavia
 
 Private, modular, offline-first personal and professional operating system.
 
@@ -27,7 +27,7 @@ The `codex/core-foundation` branch now contains the executable application shell
 Production credentials and production database changes are intentionally not included in source control.
 
 ## Security warning
-This repository is currently public. Do not commit personal, family, financial, authentication, production, or other private ANAS OS data. The repository should be switched to private before real personal data or production configuration is introduced.
+This repository is currently public. Do not commit personal, family, financial, authentication, production, or other private Operavia data. The repository should be switched to private before real personal data or production configuration is introduced.
 
 ## Documentation
 - `ANAS_OS_CONSTITUTION.md`

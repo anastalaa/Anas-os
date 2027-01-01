@@ -1,4 +1,4 @@
-# ANAS OS Liquid Glass Design System
+# Operavia Liquid Glass Design System
 
 Chosen direction (owner, 2026-12-25): a mix of three proposals rendered in
 liquid glass.

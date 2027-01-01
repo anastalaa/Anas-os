@@ -1,5 +1,5 @@
 /**
- * ANAS OS motion tokens — one easing/spring language for CSS and Motion.
+ * Operavia motion tokens — one easing/spring language for CSS and Motion.
  *
  * Chosen after reviewing Motion, NumberFlow, dnd kit, Liquid Glass React,
  * Animate UI, Magic UI, React Bits and Bézier Easing (2026-12-29, see
