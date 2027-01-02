@@ -1,135 +1,124 @@
+"use client";
+
+import { type FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { SignOutButton } from "@/components/sign-out-button";
-import { SyncStatus } from "@/components/offline/sync-status";
-import { hasSupabaseConfig } from "@/lib/env";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { useRouter } from "next/navigation";
+import { ApiError, apiFetch, clearToken, getToken } from "@/lib/api/client";
 
-export const dynamic = "force-dynamic";
+type Workspace = { id: string; name: string; type: string; role: string };
 
-type WorkspaceSummary = {
-  id: string;
-  name: string;
-  slug: string;
-  type: string;
-  description: string | null;
-  created_at: string;
-};
+export default function DashboardPage() {
+  const router = useRouter();
+  const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
 
-export default async function DashboardPage() {
-  if (!hasSupabaseConfig()) {
-    return <ConfigurationRequired />;
+  useEffect(() => {
+    if (!getToken()) {
+      router.replace("/login?next=/dashboard");
+      return;
+    }
+    apiFetch<{ workspaces: Workspace[] }>("/workspaces")
+      .then((data) => setWorkspaces(data.workspaces))
+      .catch((caught) => {
+        if (caught instanceof ApiError && caught.status === 401) {
+          router.replace("/login?next=/dashboard");
+        } else {
+          setError(caught instanceof Error ? caught.message : "Could not load workspaces.");
+        }
+      });
+  }, [router]);
+
+  async function handleCreate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await apiFetch<{ workspace: Workspace }>("/workspaces", {
+        method: "POST",
+        body: { name, type: "COMPANY" },
+      });
+      setWorkspaces((current) => [...(current ?? []), data.workspace]);
+      setName("");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not create the workspace.");
+    } finally {
+      setBusy(false);
+    }
   }
 
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/login?next=/dashboard");
+  async function handleSignOut() {
+    try {
+      await apiFetch("/auth/logout", { method: "POST", body: {} });
+    } catch {
+      /* token cleared locally regardless */
+    }
+    clearToken();
+    router.replace("/login");
   }
-
-  const { data, error } = await supabase
-    .from("workspaces")
-    .select("id,name,slug,type,description,created_at")
-    .order("created_at", { ascending: true });
-
-  const workspaces = (data ?? []) as WorkspaceSummary[];
 
   return (
     <main className="shell">
       <section className="shell-inner">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-          <p className="eyebrow">Operavia · PRIVATE · INVITE-ONLY</p>
-          <SignOutButton />
+          <p className="eyebrow">Operavia · Command</p>
+          <button
+            type="button"
+            onClick={() => void handleSignOut()}
+            style={{ background: "none", border: "none", color: "var(--muted)", cursor: "pointer", fontWeight: 700 }}
+          >
+            Sign out
+          </button>
         </div>
-        <h1 className="display-serif" style={{ fontSize: "clamp(2.8rem, 8vw, 5rem)", lineHeight: 1.02, margin: "18px 0 10px" }}>
-          Bonsoir.
+        <h1 className="display-serif" style={{ fontSize: "clamp(2.6rem, 7vw, 4.2rem)", lineHeight: 1.02, margin: "24px 0 12px" }}>
+          Vos entreprises
         </h1>
-        <p className="grotesk" style={{ fontSize: "clamp(1.15rem, 3vw, 1.5rem)", margin: "0 0 6px" }}>
-          Voici ton systeme.
+        <p style={{ color: "var(--muted)", lineHeight: 1.6, maxWidth: 720 }}>
+          Chaque département, sous contrôle. Choisissez une entreprise pour
+          ouvrir son inventaire, ses tâches et ses rapports.
         </p>
-        <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>
-          Authenticated as {user.email ?? "your account"}. Workspaces below are
-          the ones your account can access — row-level security decides, not
-          this page.
-        </p>
-
-        <SyncStatus />
-
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginTop: 36, flexWrap: "wrap" }}>
-          <h2 style={{ margin: 0, fontSize: 24 }}>Your workspaces</h2>
-          <Link href="/workspaces/new" className="btn-gold">
-            Create workspace
-          </Link>
-        </div>
 
         {error ? (
-          <p role="alert" style={{ color: "var(--danger, #f97066)", lineHeight: 1.6, marginTop: 20 }}>
-            Could not load workspaces. If this is a new environment, apply the
-            Supabase migrations first, then reload.
-          </p>
-        ) : workspaces.length === 0 ? (
-          <article className="glass glass-panel" style={{ padding: 28, marginTop: 20 }}>
-            <strong>No workspace yet</strong>
-            <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>
-              Create your first workspace — personal is the usual start. You
-              become its owner and can invite your team or collaborators later,
-              with roles you control.
-            </p>
-            <Link href="/workspaces/new" style={{ color: "var(--accent)", fontWeight: 700 }}>
-              Create your first workspace →
-            </Link>
-          </article>
+          <p role="alert" style={{ color: "var(--danger, #f97066)", lineHeight: 1.6 }}>{error}</p>
+        ) : null}
+
+        {workspaces === null && !error ? (
+          <p style={{ color: "var(--muted)" }}>Chargement…</p>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16, marginTop: 20 }}>
-            {workspaces.map((workspace) => (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16, marginTop: 24 }}>
+            {(workspaces ?? []).map((workspace) => (
               <Link
                 key={workspace.id}
-                href={`/workspaces/${workspace.id}`}
-                className="glass" style={{ padding: 24, display: "block" }}
+                href={`/workspaces/${workspace.id}/inventory`}
+                className="glass"
+                style={{ padding: 24, display: "block" }}
               >
-                <p style={{ color: "var(--accent)", fontSize: 12, fontWeight: 700, letterSpacing: "0.1em", margin: "0 0 8px" }}>
-                  {workspace.type}
-                </p>
-                <strong style={{ fontSize: 20 }}>{workspace.name}</strong>
+                <strong>{workspace.name}</strong>
                 <p style={{ color: "var(--muted)", lineHeight: 1.5, marginBottom: 0 }}>
-                  {workspace.description ?? `/${workspace.slug}`}
+                  {workspace.type} · {workspace.role}
                 </p>
               </Link>
             ))}
           </div>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16, marginTop: 40 }}>
-          {[
-            ["Tasks", "Permission-scoped task management — next slice"],
-            ["Projects", "Project workspaces and milestones"],
-            ["Notes", "Private structured knowledge capture"],
-            ["Documents", "Protected document metadata and versions"],
-            ["AI", "Approval-aware assistant foundation"],
-            ["Sync", "Offline-first synchronization foundation"],
-          ].map(([title, description]) => (
-            <article key={title} className="glass" style={{ padding: 24 }}>
-              <strong>{title}</strong>
-              <p style={{ color: "var(--muted)", lineHeight: 1.5, marginBottom: 0 }}>{description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-    </main>
-  );
-}
-
-function ConfigurationRequired() {
-  return (
-    <main className="shell" style={{ display: "grid", placeItems: "center" }}>
-      <section className="glass glass-panel" style={{ maxWidth: 560, padding: 32 }}>
-        <h1>Authentication configuration required</h1>
-        <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>
-          Configure the Supabase environment variables before using the private command center.
-        </p>
+        <form onSubmit={handleCreate} className="glass" style={{ padding: 24, marginTop: 28, display: "grid", gap: 12, maxWidth: 520 }}>
+          <strong>Nouvelle entreprise</strong>
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Nom de l'entreprise"
+            style={{
+              padding: "12px 14px", borderRadius: 12,
+              border: "1px solid var(--border, rgba(255,255,255,0.18))",
+              background: "rgba(255,255,255,0.06)", color: "inherit",
+            }}
+          />
+          <button className="btn-gold" disabled={busy || name.trim().length < 2} type="submit">
+            Créer l'entreprise
+          </button>
+        </form>
       </section>
     </main>
   );

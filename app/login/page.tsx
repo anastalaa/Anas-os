@@ -1,15 +1,13 @@
 "use client";
 
 import { Suspense, type FormEvent, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { ApiError, apiFetch, setToken } from "@/lib/api/client";
 
 function getSafeNextPath(candidate: string | null) {
   if (!candidate || !candidate.startsWith("/") || candidate.startsWith("//") || candidate.includes("\\")) {
     return "/dashboard";
   }
-
   try {
     const destination = new URL(candidate, window.location.origin);
     if (destination.origin !== window.location.origin) return "/dashboard";
@@ -27,35 +25,30 @@ function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submit(path: "/auth/login" | "/auth/bootstrap") {
     setError(null);
     setLoading(true);
-
     try {
-      const supabase = createSupabaseBrowserClient();
-      if (!supabase) {
-        setError("Supabase is not configured for this environment.");
-        return;
-      }
-
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+      const data = await apiFetch<{ token: string }>(path, {
+        method: "POST",
+        body: { email, password },
       });
-
-      if (signInError) {
-        setError(signInError.message);
-        return;
-      }
-
+      setToken(data.token);
       router.replace(getSafeNextPath(searchParams.get("next")));
-      router.refresh();
-    } catch {
-      setError("Unable to sign in. Check the Supabase configuration and try again.");
+    } catch (caught) {
+      setError(
+        caught instanceof ApiError
+          ? caught.message
+          : "Unable to sign in. Check the API configuration and try again.",
+      );
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submit("/auth/login");
   }
 
   return (
@@ -101,13 +94,18 @@ function LoginForm() {
           <button disabled={loading} type="submit" style={buttonStyle}>
             {loading ? "Signing in…" : "Sign in"}
           </button>
-          <Link href="/forgot-password" style={{ color: "var(--muted)", textAlign: "center" }}>
-            Forgot password?
-          </Link>
+          <button
+            disabled={loading}
+            type="button"
+            onClick={() => void submit("/auth/bootstrap")}
+            style={{ background: "none", border: "none", color: "var(--muted)", cursor: "pointer", textAlign: "center" }}
+          >
+            First run? Create the owner account
+          </button>
         </form>
         <p style={{ color: "var(--muted)", fontSize: 13, lineHeight: 1.5, marginTop: 20 }}>
-          Operavia is private and invite-only. There is no public registration;
-          accounts are created by the owner.
+          Operavia is private and invite-only. Owner creation works once, on a
+          fresh backend; after that, accounts come from invitations.
         </p>
       </section>
     </main>

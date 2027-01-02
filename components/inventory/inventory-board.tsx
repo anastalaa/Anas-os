@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, useMemo, useState } from "react";
-import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { apiFetch } from "@/lib/api/client";
 import { formatMad } from "@/lib/culinary/recipe";
 import {
   DEPARTMENT_KINDS,
@@ -16,24 +16,21 @@ import {
   type MovementType,
 } from "@/lib/inventory/stock";
 import {
-  adjustmentMovementsForCount,
   buildCountLines,
   computeVariances,
   expiryAlerts,
   type CountLine,
 } from "@/lib/inventory/count";
 import {
+  lastPurchasePriceCents,
   purchaseTotalCents,
-  receptionMovements,
   validatePurchaseInput,
   validateSupplierInput,
   type PurchaseLine,
   type PurchaseStatus,
-  lastPurchasePriceCents,
 } from "@/lib/inventory/purchase";
 import {
   planProduction,
-  productionMovements,
   type ProductionPlan,
 } from "@/lib/inventory/production";
 import type { Ingredient } from "@/lib/culinary/recipe";
@@ -116,7 +113,7 @@ const inputStyle = {
 
 export function InventoryBoard({
   workspaceId,
-  currentUserId,
+  onReload,
   initialDepartments,
   initialItems,
   initialMovements,
@@ -127,7 +124,7 @@ export function InventoryBoard({
   initialProductions,
 }: {
   workspaceId: string;
-  currentUserId: string;
+  onReload: () => Promise<void>;
   initialDepartments: DepartmentRow[];
   initialItems: ItemRow[];
   initialMovements: MovementRow[];
@@ -137,13 +134,13 @@ export function InventoryBoard({
   initialRecipes: RecipeOptionRow[];
   initialProductions: ProductionRecordRow[];
 }) {
-  const [departments, setDepartments] = useState(initialDepartments);
-  const [items, setItems] = useState(initialItems);
-  const [movements, setMovements] = useState(initialMovements);
-  const [counts, setCounts] = useState(initialCounts);
-  const [suppliers, setSuppliers] = useState(initialSuppliers);
-  const [orders, setOrders] = useState(initialOrders);
-  const [productions, setProductions] = useState(initialProductions);
+  const departments = initialDepartments;
+  const items = initialItems;
+  const movements = initialMovements;
+  const counts = initialCounts;
+  const suppliers = initialSuppliers;
+  const orders = initialOrders;
+  const productions = initialProductions;
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -227,41 +224,28 @@ export function InventoryBoard({
     isLowStock(level.quantity, itemById.get(level.itemId)?.min_stock ?? 0),
   ).length;
 
-  async function run(action: () => Promise<string | null>) {
+  async function run(action: () => Promise<void>) {
     setErrors([]);
-    const supabase = createSupabaseBrowserClient();
-    if (!supabase) {
-      setErrors(["Supabase is not configured for this environment."]);
-      return;
-    }
     setBusy(true);
     try {
-      const error = await action();
-      if (error) setErrors([error]);
+      await action();
+      await onReload();
+    } catch (caught) {
+      setErrors([caught instanceof Error ? caught.message : "Request failed."]);
     } finally {
       setBusy(false);
     }
   }
+
+  const inv = (path: string) => `/workspaces/${workspaceId}/inventory${path}`;
 
   function handleDepartment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const validation = validateDepartmentInput({ name: deptName, kind: deptKind });
     if (!validation.ok) return setErrors(validation.errors);
     void run(async () => {
-      const supabase = createSupabaseBrowserClient()!;
-      const row = {
-        id: crypto.randomUUID(),
-        workspace_id: workspaceId,
-        name: validation.value.name,
-        kind: validation.value.kind,
-        created_by: currentUserId,
-        updated_by: currentUserId,
-      };
-      const { error } = await supabase.from("departments").insert(row);
-      if (error) return "Could not create the department. Migration 0010 may not be applied yet, or your role cannot create here.";
-      setDepartments((current) => [...current, { id: row.id, name: row.name, kind: row.kind }]);
+      await apiFetch(inv("/departments"), { method: "POST", body: validation.value });
       setDeptName("");
-      return null;
     });
   }
 
@@ -273,26 +257,16 @@ export function InventoryBoard({
     });
     if (!validation.ok) return setErrors(validation.errors);
     void run(async () => {
-      const supabase = createSupabaseBrowserClient()!;
-      const row = {
-        id: crypto.randomUUID(),
-        workspace_id: workspaceId,
-        name: validation.value.name,
-        category: validation.value.category,
-        sku: validation.value.sku,
-        barcode: validation.value.barcode,
-        unit: validation.value.unit,
-        unit_cost_cents: validation.value.unitCostCents,
-        min_stock: validation.value.minStock,
-        perishable: validation.value.perishable,
-        created_by: currentUserId,
-        updated_by: currentUserId,
-      };
-      const { error } = await supabase.from("inventory_items").insert(row);
-      if (error) return "Could not create the item. Migration 0010 may not be applied yet, or your role cannot create here.";
-      setItems((current) => [...current, row]);
+      await apiFetch(inv("/items"), {
+        method: "POST",
+        body: {
+          name: validation.value.name, category: validation.value.category,
+          unit: validation.value.unit,
+          unitCostMad: validation.value.unitCostCents === null ? "" : validation.value.unitCostCents / 100,
+          minStock: validation.value.minStock,
+        },
+      });
       setItemName("");
-      return null;
     });
   }
 
@@ -304,30 +278,13 @@ export function InventoryBoard({
     });
     if (!validation.ok) return setErrors(validation.errors);
     void run(async () => {
-      const supabase = createSupabaseBrowserClient()!;
-      const row = {
-        id: crypto.randomUUID(),
-        workspace_id: workspaceId,
-        item_id: validation.value.itemId,
-        department_id: validation.value.departmentId,
-        to_department_id: validation.value.toDepartmentId,
-        type: validation.value.type,
-        quantity: validation.value.quantity,
-        reason: validation.value.reason || null,
-        expiry_date: validation.value.type === "IN" && moveExpiry ? moveExpiry : null,
-        unit_cost_cents: null,
-        created_by: currentUserId,
-      };
-      const { error } = await supabase.from("stock_movements").insert(row);
-      if (error) return "Could not record the movement. Migration 0010 may not be applied yet, or your role cannot record movements here.";
-      setMovements((current) => [
-        { ...row, created_at: new Date().toISOString() },
-        ...current,
-      ]);
+      await apiFetch(inv("/movements"), {
+        method: "POST",
+        body: { ...validation.value, expiryDate: moveExpiry },
+      });
       setMoveQty("");
       setMoveReason("");
       setMoveExpiry("");
-      return null;
     });
   }
 
@@ -339,58 +296,12 @@ export function InventoryBoard({
 
   function validateCount() {
     if (!countLines || !countDept) return;
-    const today = new Date().toISOString().slice(0, 10);
-    const adjustments = adjustmentMovementsForCount(countVariances, countDept, today);
     void run(async () => {
-      const supabase = createSupabaseBrowserClient()!;
-      const countId = crypto.randomUUID();
-      const { error: countError } = await supabase.from("inventory_counts").insert({
-        id: countId,
-        workspace_id: workspaceId,
-        department_id: countDept,
-        status: "DRAFT",
-        lines: countLines,
-        counted_by: currentUserId,
-        created_by: currentUserId,
-        updated_by: currentUserId,
+      await apiFetch(inv("/counts"), {
+        method: "POST",
+        body: { departmentId: countDept, lines: countLines },
       });
-      if (countError) return "Could not save the count. Migration 0011 may not be applied yet, or your role cannot count here.";
-      const newMovements: MovementRow[] = [];
-      for (const adjustment of adjustments) {
-        const row = {
-          id: crypto.randomUUID(),
-          workspace_id: workspaceId,
-          ...adjustment,
-          to_department_id: null,
-          expiry_date: null,
-          unit_cost_cents: null,
-          created_by: currentUserId,
-        };
-        const { error } = await supabase.from("stock_movements").insert(row);
-        if (error) return "Count saved as draft, but an adjustment movement failed. Check your role, then retry validation from the draft.";
-        newMovements.push({ ...row, created_at: new Date().toISOString() });
-      }
-      const { error: validateError } = await supabase
-        .from("inventory_counts")
-        .update({
-          status: "VALIDATED",
-          validated_by: currentUserId,
-          validated_at: new Date().toISOString(),
-          updated_by: currentUserId,
-        })
-        .eq("id", countId);
-      if (validateError) return "Adjustments recorded, but marking the count validated failed (EDIT permission needed).";
-      setMovements((current) => [...newMovements, ...current]);
-      setCounts((current) => [
-        {
-          id: countId, department_id: countDept, status: "VALIDATED",
-          lines: countLines, note: null,
-          validated_at: new Date().toISOString(), created_at: new Date().toISOString(),
-        },
-        ...current,
-      ]);
       setCountLines(null);
-      return null;
     });
   }
 
@@ -399,17 +310,9 @@ export function InventoryBoard({
     const validation = validateSupplierInput({ name: supplierName, phone: supplierPhone, email: "" });
     if (!validation.ok) return setErrors(validation.errors);
     void run(async () => {
-      const supabase = createSupabaseBrowserClient()!;
-      const row = {
-        id: crypto.randomUUID(), workspace_id: workspaceId,
-        name: validation.value.name, phone: validation.value.phone, email: validation.value.email,
-        created_by: currentUserId, updated_by: currentUserId,
-      };
-      const { error } = await supabase.from("suppliers").insert(row);
-      if (error) return "Could not create the supplier. Migration 0012 may not be applied yet, or your role cannot create suppliers here.";
-      setSuppliers((current) => [...current, { id: row.id, name: row.name, phone: row.phone, email: row.email }]);
-      setSupplierName(""); setSupplierPhone("");
-      return null;
+      await apiFetch(inv("/suppliers"), { method: "POST", body: validation.value });
+      setSupplierName("");
+      setSupplierPhone("");
     });
   }
 
@@ -421,7 +324,8 @@ export function InventoryBoard({
     }
     setErrors([]);
     setPoLines((current) => [...current, { itemId: poItem, quantity, unitCostCents: Math.round(costMad * 100) }]);
-    setPoQty(""); setPoCost("");
+    setPoQty("");
+    setPoCost("");
   }
 
   function handleOrder(event: FormEvent<HTMLFormElement>) {
@@ -429,58 +333,20 @@ export function InventoryBoard({
     const validation = validatePurchaseInput({ supplierId: poSupplier, departmentId: poDept, lines: poLines });
     if (!validation.ok) return setErrors(validation.errors);
     void run(async () => {
-      const supabase = createSupabaseBrowserClient()!;
-      const row = {
-        id: crypto.randomUUID(), workspace_id: workspaceId,
-        supplier_id: validation.value.supplierId,
-        department_id: validation.value.departmentId,
-        status: "ORDERED" as PurchaseStatus,
-        lines: validation.value.lines,
-        created_by: currentUserId, updated_by: currentUserId,
-      };
-      const { error } = await supabase.from("purchase_orders").insert(row);
-      if (error) return "Could not create the purchase order. Migration 0012 may not be applied yet, or your role cannot purchase here.";
-      setOrders((current) => [{ ...row, received_at: null, created_at: new Date().toISOString() }, ...current]);
+      await apiFetch(inv("/orders"), { method: "POST", body: validation.value });
       setPoLines([]);
-      return null;
     });
   }
 
   function receiveOrder(order: PurchaseOrderRow) {
-    const supplier = suppliers.find((s) => s.id === order.supplier_id);
     void run(async () => {
-      const supabase = createSupabaseBrowserClient()!;
-      const newMovements: MovementRow[] = [];
-      for (const movement of receptionMovements(order.lines, order.department_id, supplier?.name ?? "supplier")) {
-        const row = {
-          id: crypto.randomUUID(), workspace_id: workspaceId, ...movement,
-          to_department_id: null, expiry_date: null, created_by: currentUserId,
-        };
-        const { error } = await supabase.from("stock_movements").insert(row);
-        if (error) return "Reception stopped: a stock movement failed. The order stays ORDERED; check your role before retrying to avoid double reception.";
-        newMovements.push({ ...row, created_at: new Date().toISOString() });
-      }
-      const { error } = await supabase
-        .from("purchase_orders")
-        .update({ status: "RECEIVED", received_by: currentUserId, received_at: new Date().toISOString(), updated_by: currentUserId })
-        .eq("id", order.id);
-      if (error) return "Stock received, but marking the order RECEIVED failed (EDIT permission needed). Do not receive it again.";
-      setMovements((current) => [...newMovements, ...current]);
-      setOrders((current) => current.map((o) => (o.id === order.id ? { ...o, status: "RECEIVED" as PurchaseStatus, received_at: new Date().toISOString() } : o)));
-      return null;
+      await apiFetch(inv(`/orders/${order.id}/receive`), { method: "POST", body: {} });
     });
   }
 
   function cancelOrder(order: PurchaseOrderRow) {
     void run(async () => {
-      const supabase = createSupabaseBrowserClient()!;
-      const { error } = await supabase
-        .from("purchase_orders")
-        .update({ status: "CANCELLED", updated_by: currentUserId })
-        .eq("id", order.id);
-      if (error) return "Could not cancel the order (EDIT permission needed).";
-      setOrders((current) => current.map((o) => (o.id === order.id ? { ...o, status: "CANCELLED" as PurchaseStatus } : o)));
-      return null;
+      await apiFetch(inv(`/orders/${order.id}/cancel`), { method: "POST", body: {} });
     });
   }
 
@@ -489,33 +355,11 @@ export function InventoryBoard({
     if (!prodDept) return setErrors(["Choose the department producing this recipe."]);
     const servings = Number(prodServings);
     void run(async () => {
-      const supabase = createSupabaseBrowserClient()!;
-      const newMovements: MovementRow[] = [];
-      for (const movement of productionMovements(productionPlan, prodDept, selectedRecipe.title, servings)) {
-        const row = {
-          id: crypto.randomUUID(), workspace_id: workspaceId, ...movement,
-          to_department_id: null, expiry_date: null, unit_cost_cents: null,
-          created_by: currentUserId,
-        };
-        const { error } = await supabase.from("stock_movements").insert(row);
-        if (error) return "Production stopped: a consumption movement failed. Check your role before retrying to avoid double consumption.";
-        newMovements.push({ ...row, created_at: new Date().toISOString() });
-      }
-      const record = {
-        id: crypto.randomUUID(), workspace_id: workspaceId,
-        recipe_id: selectedRecipe.id, department_id: prodDept,
-        servings_produced: servings,
-        lines: productionPlan.lines, unmatched: productionPlan.unmatched,
-        theoretical_cost_cents: productionPlan.theoreticalTotalCents,
-        actual_cost_cents: productionPlan.actualTotalCents,
-        created_by: currentUserId,
-      };
-      const { error } = await supabase.from("production_records").insert(record);
-      if (error) return "Consumption recorded, but saving the production record failed (migration 0013?). Do not record it again.";
-      setMovements((current) => [...newMovements, ...current]);
-      setProductions((current) => [{ ...record, created_at: new Date().toISOString() }, ...current]);
+      await apiFetch(inv("/production"), {
+        method: "POST",
+        body: { recipeId: selectedRecipe.id, departmentId: prodDept, servingsProduced: servings },
+      });
       setProdServings("");
-      return null;
     });
   }
 
