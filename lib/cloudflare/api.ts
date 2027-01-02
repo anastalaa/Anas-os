@@ -14,6 +14,7 @@ import {
   verifyPassword,
 } from "./auth";
 import { roleHasPermission, ROLES, type Role } from "./permissions";
+import { handleInventoryApi } from "./inventory-api";
 import type { PermissionAction } from "../permissions/actions";
 import type { ResourceType } from "../permissions/resources";
 
@@ -268,6 +269,10 @@ export async function handleApi(db: D1Database, request: Request): Promise<Respo
     await audit(db, user.id, workspaceId, "invitation.created", "workspace", workspaceId, { email, role });
     // Token shown once; owner sends it manually (no automatic email).
     return json(201, { invitation: { id, email, role, token } });
+  }
+
+  if (rest.startsWith("/inventory")) {
+    return handleInventoryApi(db, user, workspaceId, rest, method, body);
   }
 
   // --- Tasks / projects / notes ---------------------------------------------
