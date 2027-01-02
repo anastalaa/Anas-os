@@ -7,7 +7,9 @@ import {
   type ItemRow,
   type CountRow,
   type MovementRow,
+  type ProductionRecordRow,
   type PurchaseOrderRow,
+  type RecipeOptionRow,
   type SupplierRow,
 } from "@/components/inventory/inventory-board";
 import { hasSupabaseConfig } from "@/lib/env";
@@ -37,7 +39,7 @@ export default async function WorkspaceInventoryPage({
   const workspace = workspaceData as { id: string; name: string } | null;
   if (!workspace) notFound();
 
-  const [departments, items, movements, counts, suppliers, orders] = await Promise.all([
+  const [departments, items, movements, counts, suppliers, orders, recipes, productions] = await Promise.all([
     supabase
       .from("departments")
       .select("id,name,kind")
@@ -77,8 +79,21 @@ export default async function WorkspaceInventoryPage({
       .eq("workspace_id", id)
       .order("created_at", { ascending: false })
       .limit(100),
+    supabase
+      .from("recipes")
+      .select("id,title,servings,ingredients")
+      .eq("workspace_id", id)
+      .is("deleted_at", null)
+      .order("title")
+      .limit(200),
+    supabase
+      .from("production_records")
+      .select("id,recipe_id,department_id,servings_produced,lines,unmatched,theoretical_cost_cents,actual_cost_cents,created_at")
+      .eq("workspace_id", id)
+      .order("created_at", { ascending: false })
+      .limit(50),
   ]);
-  const error = departments.error ?? items.error ?? movements.error ?? counts.error ?? suppliers.error ?? orders.error;
+  const error = departments.error ?? items.error ?? movements.error ?? counts.error ?? suppliers.error ?? orders.error ?? recipes.error ?? productions.error;
 
   return (
     <main className="shell">
@@ -102,7 +117,7 @@ export default async function WorkspaceInventoryPage({
         {error ? (
           <p role="alert" style={{ color: "var(--danger, #f97066)", lineHeight: 1.6 }}>
             Could not load inventory. If this is a new environment, apply the
-            Supabase migrations (including 0010_inventory, 0011_inventory_counts and 0012_suppliers_purchases) first, then reload.
+            Supabase migrations (including 0010_inventory, 0011_inventory_counts and 0012_suppliers_purchases and 0013_production_records) first, then reload.
           </p>
         ) : (
           <InventoryBoard
@@ -114,6 +129,8 @@ export default async function WorkspaceInventoryPage({
             initialCounts={(counts.data ?? []) as CountRow[]}
             initialSuppliers={(suppliers.data ?? []) as SupplierRow[]}
             initialOrders={(orders.data ?? []) as PurchaseOrderRow[]}
+            initialRecipes={(recipes.data ?? []) as RecipeOptionRow[]}
+            initialProductions={(productions.data ?? []) as ProductionRecordRow[]}
           />
         )}
       </section>

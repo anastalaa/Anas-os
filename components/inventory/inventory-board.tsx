@@ -29,7 +29,14 @@ import {
   validateSupplierInput,
   type PurchaseLine,
   type PurchaseStatus,
+  lastPurchasePriceCents,
 } from "@/lib/inventory/purchase";
+import {
+  planProduction,
+  productionMovements,
+  type ProductionPlan,
+} from "@/lib/inventory/production";
+import type { Ingredient } from "@/lib/culinary/recipe";
 
 export type DepartmentRow = { id: string; name: string; kind: string };
 export type ItemRow = {
@@ -53,6 +60,23 @@ export type MovementRow = {
   reason: string | null;
   expiry_date: string | null;
   unit_cost_cents: number | null;
+  created_at: string;
+};
+export type RecipeOptionRow = {
+  id: string;
+  title: string;
+  servings: number;
+  ingredients: Ingredient[];
+};
+export type ProductionRecordRow = {
+  id: string;
+  recipe_id: string;
+  department_id: string;
+  servings_produced: number;
+  lines: ProductionPlan["lines"];
+  unmatched: ProductionPlan["unmatched"];
+  theoretical_cost_cents: number;
+  actual_cost_cents: number | null;
   created_at: string;
 };
 export type SupplierRow = { id: string; name: string; phone: string | null; email: string | null };
@@ -93,6 +117,8 @@ export function InventoryBoard({
   initialCounts,
   initialSuppliers,
   initialOrders,
+  initialRecipes,
+  initialProductions,
 }: {
   workspaceId: string;
   currentUserId: string;
@@ -102,6 +128,8 @@ export function InventoryBoard({
   initialCounts: CountRow[];
   initialSuppliers: SupplierRow[];
   initialOrders: PurchaseOrderRow[];
+  initialRecipes: RecipeOptionRow[];
+  initialProductions: ProductionRecordRow[];
 }) {
   const [departments, setDepartments] = useState(initialDepartments);
   const [items, setItems] = useState(initialItems);
@@ -109,6 +137,7 @@ export function InventoryBoard({
   const [counts, setCounts] = useState(initialCounts);
   const [suppliers, setSuppliers] = useState(initialSuppliers);
   const [orders, setOrders] = useState(initialOrders);
+  const [productions, setProductions] = useState(initialProductions);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -136,6 +165,9 @@ export function InventoryBoard({
   const [poItem, setPoItem] = useState("");
   const [poQty, setPoQty] = useState("");
   const [poCost, setPoCost] = useState("");
+  const [prodRecipe, setProdRecipe] = useState("");
+  const [prodDept, setProdDept] = useState("");
+  const [prodServings, setProdServings] = useState("");
 
   const levels = useMemo(() => computeStockLevels(movements), [movements]);
   const itemById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
@@ -156,6 +188,18 @@ export function InventoryBoard({
         : [],
     [countLines, items],
   );
+  const selectedRecipe = initialRecipes.find((r) => r.id === prodRecipe) ?? null;
+  const productionPlan = useMemo(() => {
+    const servings = Number(prodServings);
+    if (!selectedRecipe || !Number.isFinite(servings) || servings <= 0) return null;
+    return planProduction({
+      ingredients: selectedRecipe.ingredients,
+      recipeServings: selectedRecipe.servings,
+      servingsProduced: servings,
+      items,
+      lastPriceByItem: new Map(items.map((i) => [i.id, lastPurchasePriceCents(movements, i.id)])),
+    });
+  }, [selectedRecipe, prodServings, items, movements]);
   const lowCount = levels.filter((level) =>
     isLowStock(level.quantity, itemById.get(level.itemId)?.min_stock ?? 0),
   ).length;
@@ -417,6 +461,41 @@ export function InventoryBoard({
     });
   }
 
+  function recordProduction() {
+    if (!selectedRecipe || !productionPlan) return;
+    if (!prodDept) return setErrors(["Choose the department producing this recipe."]);
+    const servings = Number(prodServings);
+    void run(async () => {
+      const supabase = createSupabaseBrowserClient()!;
+      const newMovements: MovementRow[] = [];
+      for (const movement of productionMovements(productionPlan, prodDept, selectedRecipe.title, servings)) {
+        const row = {
+          id: crypto.randomUUID(), workspace_id: workspaceId, ...movement,
+          to_department_id: null, expiry_date: null, unit_cost_cents: null,
+          created_by: currentUserId,
+        };
+        const { error } = await supabase.from("stock_movements").insert(row);
+        if (error) return "Production stopped: a consumption movement failed. Check your role before retrying to avoid double consumption.";
+        newMovements.push({ ...row, created_at: new Date().toISOString() });
+      }
+      const record = {
+        id: crypto.randomUUID(), workspace_id: workspaceId,
+        recipe_id: selectedRecipe.id, department_id: prodDept,
+        servings_produced: servings,
+        lines: productionPlan.lines, unmatched: productionPlan.unmatched,
+        theoretical_cost_cents: productionPlan.theoreticalTotalCents,
+        actual_cost_cents: productionPlan.actualTotalCents,
+        created_by: currentUserId,
+      };
+      const { error } = await supabase.from("production_records").insert(record);
+      if (error) return "Consumption recorded, but saving the production record failed (migration 0013?). Do not record it again.";
+      setMovements((current) => [...newMovements, ...current]);
+      setProductions((current) => [{ ...record, created_at: new Date().toISOString() }, ...current]);
+      setProdServings("");
+      return null;
+    });
+  }
+
   return (
     <div style={{ display: "grid", gap: 28, marginTop: 28 }}>
       {errors.length > 0 && (
@@ -662,6 +741,68 @@ export function InventoryBoard({
                   </div>
                 )}
               </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="glass" style={{ padding: 24, display: "grid", gap: 14 }}>
+        <h2 style={{ fontSize: 22, margin: 0 }}>Production (Culinary link)</h2>
+        <p style={{ color: "var(--muted)", margin: 0, lineHeight: 1.6 }}>
+          Producing a recipe consumes stock from the department, scaled by
+          servings. Ingredients match inventory items by name and unit;
+          unmatched ones are shown, never guessed. Food cost theoretical
+          (recipe) vs actual (last purchase price) is recorded each time.
+        </p>
+        {initialRecipes.length === 0 ? (
+          <p style={{ color: "var(--muted)", margin: 0 }}>No recipes yet — create one in Culinary, with ingredient names matching your inventory items.</p>
+        ) : (
+          <>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <select style={{ ...inputStyle, width: "auto", flex: "1 1 200px" }} value={prodRecipe} onChange={(e) => setProdRecipe(e.target.value)}>
+                <option value="">Choose recipe</option>
+                {initialRecipes.map((r) => <option key={r.id} value={r.id}>{r.title} ({r.servings} servings)</option>)}
+              </select>
+              <select style={{ ...inputStyle, width: "auto", flex: "1 1 200px" }} value={prodDept} onChange={(e) => setProdDept(e.target.value)}>
+                <option value="">Producing department</option>
+                {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+              <input style={{ ...inputStyle, width: 160 }} value={prodServings} onChange={(e) => setProdServings(e.target.value)} placeholder="Servings produced" inputMode="numeric" />
+            </div>
+            {productionPlan && (
+              <div style={{ display: "grid", gap: 6 }}>
+                {productionPlan.lines.map((line) => (
+                  <p key={line.itemId} style={{ margin: 0, color: "var(--muted)" }}>
+                    −{line.quantity} {line.unit} {line.itemName} · theoretical {formatMad(line.theoreticalCostCents)} · actual{" "}
+                    {line.actualCostCents === null ? "unknown" : formatMad(line.actualCostCents)}
+                  </p>
+                ))}
+                {productionPlan.unmatched.map((entry, index) => (
+                  <p key={index} style={{ margin: 0, color: "var(--danger, #f97066)" }}>
+                    Not consumed: {entry.quantity} {entry.unit} {entry.name} — {entry.reason}. Create or rename the item to link it.
+                  </p>
+                ))}
+                <strong>
+                  Food cost — theoretical {formatMad(productionPlan.theoreticalTotalCents)} · actual{" "}
+                  {productionPlan.actualTotalCents === null ? "unknown (a real price is missing)" : formatMad(productionPlan.actualTotalCents)}
+                </strong>
+                <button className="btn-gold" type="button" disabled={busy || productionPlan.lines.length === 0} onClick={recordProduction}>
+                  Record production and consume stock
+                </button>
+              </div>
+            )}
+          </>
+        )}
+        {productions.length > 0 && (
+          <div style={{ display: "grid", gap: 6 }}>
+            {productions.slice(0, 10).map((record) => (
+              <p key={record.id} style={{ margin: 0, color: "var(--muted)", lineHeight: 1.6 }}>
+                {initialRecipes.find((r) => r.id === record.recipe_id)?.title ?? "Recipe"} × {record.servings_produced} ·{" "}
+                {deptById.get(record.department_id)?.name ?? "department"} · theoretical {formatMad(record.theoretical_cost_cents)} · actual{" "}
+                {record.actual_cost_cents === null ? "unknown" : formatMad(record.actual_cost_cents)}
+                {record.unmatched.length ? ` · ${record.unmatched.length} unmatched` : ""} ·{" "}
+                {new Date(record.created_at).toLocaleString()}
+              </p>
             ))}
           </div>
         )}
