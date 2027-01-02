@@ -7,6 +7,8 @@ import {
   type ItemRow,
   type CountRow,
   type MovementRow,
+  type PurchaseOrderRow,
+  type SupplierRow,
 } from "@/components/inventory/inventory-board";
 import { hasSupabaseConfig } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -35,7 +37,7 @@ export default async function WorkspaceInventoryPage({
   const workspace = workspaceData as { id: string; name: string } | null;
   if (!workspace) notFound();
 
-  const [departments, items, movements, counts] = await Promise.all([
+  const [departments, items, movements, counts, suppliers, orders] = await Promise.all([
     supabase
       .from("departments")
       .select("id,name,kind")
@@ -52,7 +54,7 @@ export default async function WorkspaceInventoryPage({
       .limit(500),
     supabase
       .from("stock_movements")
-      .select("id,item_id,department_id,to_department_id,type,quantity,reason,expiry_date,created_at")
+      .select("id,item_id,department_id,to_department_id,type,quantity,reason,expiry_date,unit_cost_cents,created_at")
       .eq("workspace_id", id)
       .order("created_at", { ascending: false })
       .limit(500),
@@ -62,8 +64,21 @@ export default async function WorkspaceInventoryPage({
       .eq("workspace_id", id)
       .order("created_at", { ascending: false })
       .limit(50),
+    supabase
+      .from("suppliers")
+      .select("id,name,phone,email")
+      .eq("workspace_id", id)
+      .is("deleted_at", null)
+      .order("name")
+      .limit(200),
+    supabase
+      .from("purchase_orders")
+      .select("id,supplier_id,department_id,status,lines,received_at,created_at")
+      .eq("workspace_id", id)
+      .order("created_at", { ascending: false })
+      .limit(100),
   ]);
-  const error = departments.error ?? items.error ?? movements.error ?? counts.error;
+  const error = departments.error ?? items.error ?? movements.error ?? counts.error ?? suppliers.error ?? orders.error;
 
   return (
     <main className="shell">
@@ -87,7 +102,7 @@ export default async function WorkspaceInventoryPage({
         {error ? (
           <p role="alert" style={{ color: "var(--danger, #f97066)", lineHeight: 1.6 }}>
             Could not load inventory. If this is a new environment, apply the
-            Supabase migrations (including 0010_inventory and 0011_inventory_counts) first, then reload.
+            Supabase migrations (including 0010_inventory, 0011_inventory_counts and 0012_suppliers_purchases) first, then reload.
           </p>
         ) : (
           <InventoryBoard
@@ -97,6 +112,8 @@ export default async function WorkspaceInventoryPage({
             initialItems={(items.data ?? []) as ItemRow[]}
             initialMovements={(movements.data ?? []) as MovementRow[]}
             initialCounts={(counts.data ?? []) as CountRow[]}
+            initialSuppliers={(suppliers.data ?? []) as SupplierRow[]}
+            initialOrders={(orders.data ?? []) as PurchaseOrderRow[]}
           />
         )}
       </section>

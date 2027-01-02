@@ -22,6 +22,14 @@ import {
   expiryAlerts,
   type CountLine,
 } from "@/lib/inventory/count";
+import {
+  purchaseTotalCents,
+  receptionMovements,
+  validatePurchaseInput,
+  validateSupplierInput,
+  type PurchaseLine,
+  type PurchaseStatus,
+} from "@/lib/inventory/purchase";
 
 export type DepartmentRow = { id: string; name: string; kind: string };
 export type ItemRow = {
@@ -44,6 +52,17 @@ export type MovementRow = {
   quantity: number;
   reason: string | null;
   expiry_date: string | null;
+  unit_cost_cents: number | null;
+  created_at: string;
+};
+export type SupplierRow = { id: string; name: string; phone: string | null; email: string | null };
+export type PurchaseOrderRow = {
+  id: string;
+  supplier_id: string;
+  department_id: string;
+  status: PurchaseStatus;
+  lines: PurchaseLine[];
+  received_at: string | null;
   created_at: string;
 };
 export type CountRow = {
@@ -72,6 +91,8 @@ export function InventoryBoard({
   initialItems,
   initialMovements,
   initialCounts,
+  initialSuppliers,
+  initialOrders,
 }: {
   workspaceId: string;
   currentUserId: string;
@@ -79,11 +100,15 @@ export function InventoryBoard({
   initialItems: ItemRow[];
   initialMovements: MovementRow[];
   initialCounts: CountRow[];
+  initialSuppliers: SupplierRow[];
+  initialOrders: PurchaseOrderRow[];
 }) {
   const [departments, setDepartments] = useState(initialDepartments);
   const [items, setItems] = useState(initialItems);
   const [movements, setMovements] = useState(initialMovements);
   const [counts, setCounts] = useState(initialCounts);
+  const [suppliers, setSuppliers] = useState(initialSuppliers);
+  const [orders, setOrders] = useState(initialOrders);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -103,6 +128,14 @@ export function InventoryBoard({
   const [moveExpiry, setMoveExpiry] = useState("");
   const [countDept, setCountDept] = useState("");
   const [countLines, setCountLines] = useState<CountLine[] | null>(null);
+  const [supplierName, setSupplierName] = useState("");
+  const [supplierPhone, setSupplierPhone] = useState("");
+  const [poSupplier, setPoSupplier] = useState("");
+  const [poDept, setPoDept] = useState("");
+  const [poLines, setPoLines] = useState<PurchaseLine[]>([]);
+  const [poItem, setPoItem] = useState("");
+  const [poQty, setPoQty] = useState("");
+  const [poCost, setPoCost] = useState("");
 
   const levels = useMemo(() => computeStockLevels(movements), [movements]);
   const itemById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
@@ -215,6 +248,7 @@ export function InventoryBoard({
         quantity: validation.value.quantity,
         reason: validation.value.reason || null,
         expiry_date: validation.value.type === "IN" && moveExpiry ? moveExpiry : null,
+        unit_cost_cents: null,
         created_by: currentUserId,
       };
       const { error } = await supabase.from("stock_movements").insert(row);
@@ -262,6 +296,7 @@ export function InventoryBoard({
           ...adjustment,
           to_department_id: null,
           expiry_date: null,
+          unit_cost_cents: null,
           created_by: currentUserId,
         };
         const { error } = await supabase.from("stock_movements").insert(row);
@@ -288,6 +323,96 @@ export function InventoryBoard({
         ...current,
       ]);
       setCountLines(null);
+      return null;
+    });
+  }
+
+  function handleSupplier(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const validation = validateSupplierInput({ name: supplierName, phone: supplierPhone, email: "" });
+    if (!validation.ok) return setErrors(validation.errors);
+    void run(async () => {
+      const supabase = createSupabaseBrowserClient()!;
+      const row = {
+        id: crypto.randomUUID(), workspace_id: workspaceId,
+        name: validation.value.name, phone: validation.value.phone, email: validation.value.email,
+        created_by: currentUserId, updated_by: currentUserId,
+      };
+      const { error } = await supabase.from("suppliers").insert(row);
+      if (error) return "Could not create the supplier. Migration 0012 may not be applied yet, or your role cannot create suppliers here.";
+      setSuppliers((current) => [...current, { id: row.id, name: row.name, phone: row.phone, email: row.email }]);
+      setSupplierName(""); setSupplierPhone("");
+      return null;
+    });
+  }
+
+  function addPoLine() {
+    const quantity = Number(poQty);
+    const costMad = Number(poCost);
+    if (!poItem || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(costMad) || costMad < 0) {
+      return setErrors(["A purchase line needs an item, a positive quantity and a unit cost in MAD."]);
+    }
+    setErrors([]);
+    setPoLines((current) => [...current, { itemId: poItem, quantity, unitCostCents: Math.round(costMad * 100) }]);
+    setPoQty(""); setPoCost("");
+  }
+
+  function handleOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const validation = validatePurchaseInput({ supplierId: poSupplier, departmentId: poDept, lines: poLines });
+    if (!validation.ok) return setErrors(validation.errors);
+    void run(async () => {
+      const supabase = createSupabaseBrowserClient()!;
+      const row = {
+        id: crypto.randomUUID(), workspace_id: workspaceId,
+        supplier_id: validation.value.supplierId,
+        department_id: validation.value.departmentId,
+        status: "ORDERED" as PurchaseStatus,
+        lines: validation.value.lines,
+        created_by: currentUserId, updated_by: currentUserId,
+      };
+      const { error } = await supabase.from("purchase_orders").insert(row);
+      if (error) return "Could not create the purchase order. Migration 0012 may not be applied yet, or your role cannot purchase here.";
+      setOrders((current) => [{ ...row, received_at: null, created_at: new Date().toISOString() }, ...current]);
+      setPoLines([]);
+      return null;
+    });
+  }
+
+  function receiveOrder(order: PurchaseOrderRow) {
+    const supplier = suppliers.find((s) => s.id === order.supplier_id);
+    void run(async () => {
+      const supabase = createSupabaseBrowserClient()!;
+      const newMovements: MovementRow[] = [];
+      for (const movement of receptionMovements(order.lines, order.department_id, supplier?.name ?? "supplier")) {
+        const row = {
+          id: crypto.randomUUID(), workspace_id: workspaceId, ...movement,
+          to_department_id: null, expiry_date: null, created_by: currentUserId,
+        };
+        const { error } = await supabase.from("stock_movements").insert(row);
+        if (error) return "Reception stopped: a stock movement failed. The order stays ORDERED; check your role before retrying to avoid double reception.";
+        newMovements.push({ ...row, created_at: new Date().toISOString() });
+      }
+      const { error } = await supabase
+        .from("purchase_orders")
+        .update({ status: "RECEIVED", received_by: currentUserId, received_at: new Date().toISOString(), updated_by: currentUserId })
+        .eq("id", order.id);
+      if (error) return "Stock received, but marking the order RECEIVED failed (EDIT permission needed). Do not receive it again.";
+      setMovements((current) => [...newMovements, ...current]);
+      setOrders((current) => current.map((o) => (o.id === order.id ? { ...o, status: "RECEIVED" as PurchaseStatus, received_at: new Date().toISOString() } : o)));
+      return null;
+    });
+  }
+
+  function cancelOrder(order: PurchaseOrderRow) {
+    void run(async () => {
+      const supabase = createSupabaseBrowserClient()!;
+      const { error } = await supabase
+        .from("purchase_orders")
+        .update({ status: "CANCELLED", updated_by: currentUserId })
+        .eq("id", order.id);
+      if (error) return "Could not cancel the order (EDIT permission needed).";
+      setOrders((current) => current.map((o) => (o.id === order.id ? { ...o, status: "CANCELLED" as PurchaseStatus } : o)));
       return null;
     });
   }
@@ -464,6 +589,79 @@ export function InventoryBoard({
                 {deptById.get(count.department_id)?.name ?? "Department"} · {count.status} · {count.lines.length} lines ·{" "}
                 {new Date(count.created_at).toLocaleString()}
               </p>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="glass" style={{ padding: 24, display: "grid", gap: 16 }}>
+        <h2 style={{ fontSize: 22, margin: 0 }}>Suppliers & purchases</h2>
+        <p style={{ color: "var(--muted)", margin: 0, lineHeight: 1.6 }}>
+          Receiving an order is the only step that touches stock: one priced
+          IN movement per line into the destination department. Those priced
+          movements are your price history.
+        </p>
+        <form onSubmit={handleSupplier} style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <input style={{ ...inputStyle, width: "auto", flex: "1 1 200px" }} value={supplierName} onChange={(e) => setSupplierName(e.target.value)} placeholder="Supplier name" />
+          <input style={{ ...inputStyle, width: "auto", flex: "1 1 160px" }} value={supplierPhone} onChange={(e) => setSupplierPhone(e.target.value)} placeholder="Phone (optional)" />
+          <button className="btn-gold" disabled={busy} type="submit">Add supplier</button>
+        </form>
+        {suppliers.length > 0 && (
+          <p style={{ color: "var(--muted)", margin: 0 }}>
+            {suppliers.map((s) => s.name).join(" · ")}
+          </p>
+        )}
+        <form onSubmit={handleOrder} style={{ display: "grid", gap: 10 }}>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <select style={{ ...inputStyle, width: "auto", flex: "1 1 200px" }} value={poSupplier} onChange={(e) => setPoSupplier(e.target.value)}>
+              <option value="">Choose supplier</option>
+              {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+            <select style={{ ...inputStyle, width: "auto", flex: "1 1 200px" }} value={poDept} onChange={(e) => setPoDept(e.target.value)}>
+              <option value="">Destination department</option>
+              {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <select style={{ ...inputStyle, width: "auto", flex: "1 1 200px" }} value={poItem} onChange={(e) => setPoItem(e.target.value)}>
+              <option value="">Choose item</option>
+              {items.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.unit})</option>)}
+            </select>
+            <input style={{ ...inputStyle, width: 120 }} value={poQty} onChange={(e) => setPoQty(e.target.value)} placeholder="Qty" inputMode="decimal" />
+            <input style={{ ...inputStyle, width: 160 }} value={poCost} onChange={(e) => setPoCost(e.target.value)} placeholder="Unit cost MAD" inputMode="decimal" />
+            <button className="btn-gold" type="button" disabled={busy} onClick={addPoLine}>Add line</button>
+          </div>
+          {poLines.length > 0 && (
+            <div style={{ display: "grid", gap: 6 }}>
+              {poLines.map((line, index) => (
+                <p key={index} style={{ margin: 0, color: "var(--muted)" }}>
+                  {itemById.get(line.itemId)?.name ?? "Item"} · {line.quantity} × {formatMad(line.unitCostCents)} ={" "}
+                  {formatMad(Math.round(line.quantity * line.unitCostCents))}
+                </p>
+              ))}
+              <strong>Total {formatMad(purchaseTotalCents(poLines))}</strong>
+            </div>
+          )}
+          <button className="btn-gold" disabled={busy || poLines.length === 0} type="submit">Place order</button>
+        </form>
+        {orders.length > 0 && (
+          <div style={{ display: "grid", gap: 10 }}>
+            {orders.slice(0, 20).map((order) => (
+              <article key={order.id} style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
+                <div>
+                  <strong>{suppliers.find((s) => s.id === order.supplier_id)?.name ?? "Supplier"}</strong>
+                  <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>
+                    {order.status} · {deptById.get(order.department_id)?.name ?? "department"} · {order.lines.length} lines ·{" "}
+                    {formatMad(purchaseTotalCents(order.lines))} · {new Date(order.created_at).toLocaleDateString()}
+                  </p>
+                </div>
+                {order.status === "ORDERED" && (
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button className="btn-gold" type="button" disabled={busy} onClick={() => receiveOrder(order)}>Receive into stock</button>
+                    <button type="button" disabled={busy} onClick={() => cancelOrder(order)} style={{ background: "none", border: "none", color: "var(--danger, #f97066)", cursor: "pointer", fontWeight: 700 }}>Cancel</button>
+                  </div>
+                )}
+              </article>
             ))}
           </div>
         )}
