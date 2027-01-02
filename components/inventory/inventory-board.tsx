@@ -15,6 +15,13 @@ import {
   validateMovementInput,
   type MovementType,
 } from "@/lib/inventory/stock";
+import {
+  adjustmentMovementsForCount,
+  buildCountLines,
+  computeVariances,
+  expiryAlerts,
+  type CountLine,
+} from "@/lib/inventory/count";
 
 export type DepartmentRow = { id: string; name: string; kind: string };
 export type ItemRow = {
@@ -36,6 +43,16 @@ export type MovementRow = {
   type: MovementType;
   quantity: number;
   reason: string | null;
+  expiry_date: string | null;
+  created_at: string;
+};
+export type CountRow = {
+  id: string;
+  department_id: string;
+  status: "DRAFT" | "VALIDATED";
+  lines: CountLine[];
+  note: string | null;
+  validated_at: string | null;
   created_at: string;
 };
 
@@ -54,16 +71,19 @@ export function InventoryBoard({
   initialDepartments,
   initialItems,
   initialMovements,
+  initialCounts,
 }: {
   workspaceId: string;
   currentUserId: string;
   initialDepartments: DepartmentRow[];
   initialItems: ItemRow[];
   initialMovements: MovementRow[];
+  initialCounts: CountRow[];
 }) {
   const [departments, setDepartments] = useState(initialDepartments);
   const [items, setItems] = useState(initialItems);
   const [movements, setMovements] = useState(initialMovements);
+  const [counts, setCounts] = useState(initialCounts);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -80,6 +100,9 @@ export function InventoryBoard({
   const [moveType, setMoveType] = useState<string>("IN");
   const [moveQty, setMoveQty] = useState("");
   const [moveReason, setMoveReason] = useState("");
+  const [moveExpiry, setMoveExpiry] = useState("");
+  const [countDept, setCountDept] = useState("");
+  const [countLines, setCountLines] = useState<CountLine[] | null>(null);
 
   const levels = useMemo(() => computeStockLevels(movements), [movements]);
   const itemById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
@@ -91,6 +114,14 @@ export function InventoryBoard({
         return value === null ? sum : sum + value;
       }, 0),
     [levels, itemById],
+  );
+  const alerts = useMemo(() => expiryAlerts(movements, new Date()), [movements]);
+  const countVariances = useMemo(
+    () =>
+      countLines
+        ? computeVariances(countLines, new Map(items.map((i) => [i.id, i.unit_cost_cents])))
+        : [],
+    [countLines, items],
   );
   const lowCount = levels.filter((level) =>
     isLowStock(level.quantity, itemById.get(level.itemId)?.min_stock ?? 0),
@@ -183,6 +214,7 @@ export function InventoryBoard({
         type: validation.value.type,
         quantity: validation.value.quantity,
         reason: validation.value.reason || null,
+        expiry_date: validation.value.type === "IN" && moveExpiry ? moveExpiry : null,
         created_by: currentUserId,
       };
       const { error } = await supabase.from("stock_movements").insert(row);
@@ -193,6 +225,69 @@ export function InventoryBoard({
       ]);
       setMoveQty("");
       setMoveReason("");
+      setMoveExpiry("");
+      return null;
+    });
+  }
+
+  function startCount() {
+    if (!countDept) return setErrors(["Choose a department to count."]);
+    setErrors([]);
+    setCountLines(buildCountLines(levels, countDept));
+  }
+
+  function validateCount() {
+    if (!countLines || !countDept) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const adjustments = adjustmentMovementsForCount(countVariances, countDept, today);
+    void run(async () => {
+      const supabase = createSupabaseBrowserClient()!;
+      const countId = crypto.randomUUID();
+      const { error: countError } = await supabase.from("inventory_counts").insert({
+        id: countId,
+        workspace_id: workspaceId,
+        department_id: countDept,
+        status: "DRAFT",
+        lines: countLines,
+        counted_by: currentUserId,
+        created_by: currentUserId,
+        updated_by: currentUserId,
+      });
+      if (countError) return "Could not save the count. Migration 0011 may not be applied yet, or your role cannot count here.";
+      const newMovements: MovementRow[] = [];
+      for (const adjustment of adjustments) {
+        const row = {
+          id: crypto.randomUUID(),
+          workspace_id: workspaceId,
+          ...adjustment,
+          to_department_id: null,
+          expiry_date: null,
+          created_by: currentUserId,
+        };
+        const { error } = await supabase.from("stock_movements").insert(row);
+        if (error) return "Count saved as draft, but an adjustment movement failed. Check your role, then retry validation from the draft.";
+        newMovements.push({ ...row, created_at: new Date().toISOString() });
+      }
+      const { error: validateError } = await supabase
+        .from("inventory_counts")
+        .update({
+          status: "VALIDATED",
+          validated_by: currentUserId,
+          validated_at: new Date().toISOString(),
+          updated_by: currentUserId,
+        })
+        .eq("id", countId);
+      if (validateError) return "Adjustments recorded, but marking the count validated failed (EDIT permission needed).";
+      setMovements((current) => [...newMovements, ...current]);
+      setCounts((current) => [
+        {
+          id: countId, department_id: countDept, status: "VALIDATED",
+          lines: countLines, note: null,
+          validated_at: new Date().toISOString(), created_at: new Date().toISOString(),
+        },
+        ...current,
+      ]);
+      setCountLines(null);
       return null;
     });
   }
@@ -289,8 +384,89 @@ export function InventoryBoard({
           )}
           <input style={inputStyle} value={moveQty} onChange={(e) => setMoveQty(e.target.value)} placeholder="Quantity" inputMode="decimal" />
           <input style={inputStyle} value={moveReason} onChange={(e) => setMoveReason(e.target.value)} placeholder="Reason (required for LOSS / ADJUSTMENT)" />
+          {moveType === "IN" && (
+            <label style={{ color: "var(--muted)", fontSize: 14 }}>
+              Expiry date (perishable batches)
+              <input style={inputStyle} type="date" value={moveExpiry} onChange={(e) => setMoveExpiry(e.target.value)} />
+            </label>
+          )}
           <button className="btn-gold" disabled={busy} type="submit">Record movement</button>
         </form>
+      </section>
+
+      {alerts.length > 0 && (
+        <section>
+          <h2 style={{ fontSize: 22 }}>Expiry alerts</h2>
+          <div style={{ display: "grid", gap: 8 }}>
+            {alerts.map((alert, index) => (
+              <p key={index} style={{ margin: 0, color: "var(--danger, #f97066)", lineHeight: 1.6 }}>
+                {itemById.get(alert.itemId)?.name ?? "Item"} · {deptById.get(alert.departmentId)?.name ?? "department"} ·
+                batch of {alert.quantity} {itemById.get(alert.itemId)?.unit} expires {alert.expiryDate}
+                {alert.daysLeft < 0 ? ` (expired ${-alert.daysLeft}d ago)` : ` (in ${alert.daysLeft}d)`} — check this batch.
+              </p>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="glass" style={{ padding: 24, display: "grid", gap: 14 }}>
+        <h2 style={{ fontSize: 22, margin: 0 }}>Physical count</h2>
+        <p style={{ color: "var(--muted)", margin: 0, lineHeight: 1.6 }}>
+          Count what is really on the shelf. Validating writes one signed
+          ADJUSTMENT movement per variance, with this count as its reason —
+          stock is never edited silently.
+        </p>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <select style={{ ...inputStyle, width: "auto", minWidth: 220 }} value={countDept} onChange={(e) => { setCountDept(e.target.value); setCountLines(null); }}>
+            <option value="">Choose department</option>
+            {departments.map((dept) => <option key={dept.id} value={dept.id}>{dept.name}</option>)}
+          </select>
+          <button className="btn-gold" type="button" disabled={busy || !countDept} onClick={startCount}>Start count</button>
+        </div>
+        {countLines !== null && (
+          countLines.length === 0 ? (
+            <p style={{ color: "var(--muted)", margin: 0 }}>No stock lines in this department yet — nothing to count.</p>
+          ) : (
+            <div style={{ display: "grid", gap: 10 }}>
+              {countVariances.map((line, index) => (
+                <div key={line.itemId} style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                  <strong style={{ minWidth: 160 }}>{itemById.get(line.itemId)?.name ?? "Item"}</strong>
+                  <span style={{ color: "var(--muted)" }}>theoretical {line.theoretical} {itemById.get(line.itemId)?.unit}</span>
+                  <input
+                    style={{ ...inputStyle, width: 120 }}
+                    inputMode="decimal"
+                    aria-label={`Counted quantity for ${itemById.get(line.itemId)?.name ?? "item"}`}
+                    value={String(line.counted)}
+                    onChange={(e) => {
+                      const value = Number(e.target.value);
+                      setCountLines((current) =>
+                        current?.map((l, i) => (i === index ? { ...l, counted: Number.isFinite(value) ? value : 0 } : l)) ?? current,
+                      );
+                    }}
+                  />
+                  <span style={{ color: line.variance === 0 ? "var(--muted)" : "var(--danger, #f97066)", fontWeight: 700 }}>
+                    {line.variance === 0
+                      ? "exact"
+                      : `${line.variance > 0 ? "+" : ""}${line.variance}${line.varianceValueCents !== null ? ` (${formatMad(line.varianceValueCents)})` : ""}`}
+                  </span>
+                </div>
+              ))}
+              <button className="btn-gold" type="button" disabled={busy} onClick={validateCount}>
+                Validate count and record adjustments
+              </button>
+            </div>
+          )
+        )}
+        {counts.length > 0 && (
+          <div style={{ display: "grid", gap: 6 }}>
+            {counts.slice(0, 10).map((count) => (
+              <p key={count.id} style={{ margin: 0, color: "var(--muted)", lineHeight: 1.6 }}>
+                {deptById.get(count.department_id)?.name ?? "Department"} · {count.status} · {count.lines.length} lines ·{" "}
+                {new Date(count.created_at).toLocaleString()}
+              </p>
+            ))}
+          </div>
+        )}
       </section>
 
       <section>
