@@ -1,7 +1,7 @@
-# ANAS OS Engineering Constitution
+# Operavia Engineering Constitution
 
 ## 1. Data Ownership
-ANAS OS data belongs to its owner. The system must preserve exportability and avoid vendor lock-in.
+Operavia data belongs to its owner. The system must preserve exportability and avoid vendor lock-in.
 
 ## 2. Security First
 Authentication, authorization, row-level security, auditability, least privilege, and secure secret handling are mandatory foundations.

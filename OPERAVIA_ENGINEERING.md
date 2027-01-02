@@ -1,7 +1,7 @@
-# ANAS OS Engineering Specification
+# Operavia Engineering Specification
 
 ## Architecture
-ANAS OS is a private cloud-hosted, mobile-first PWA/web application using a modular-monolith architecture.
+Operavia is a private cloud-hosted, mobile-first PWA/web application using a modular-monolith architecture.
 
 Primary stack:
 - Next.js / React / TypeScript
@@ -15,23 +15,18 @@ Primary stack:
 
 ## Core modules
 1. Command Center
-2. AI Command Center
-3. Personal OS
-4. Family OS
-5. Finance OS
-6. Career OS
-7. Culinary Lab
-8. Learning OS
-9. Project OS
-10. Knowledge OS
-11. Document Vault
-12. Vehicle OS
-13. Shared Workspaces
-14. AI Agents
-15. Automation
-16. Integrations
-17. Administration
-18. AI Cost Center
+2. AI Assistant (approval queue)
+3. Inventory (articles, departments, movements, counts, alerts)
+4. Suppliers & Purchases
+5. Culinary Lab (recipes, deterministic costing, food cost)
+6. Tasks & Projects
+7. Notes & Knowledge
+8. Document Vault
+9. Company / Department Workspaces
+10. Reports & Optimization
+11. Integrations
+12. Administration
+13. AI Cost Center
 
 ## Security zones
 - PRIVATE: owner only
@@ -69,7 +64,7 @@ Search order:
 3. semantic/vector retrieval
 4. AI synthesis
 
-ANAS OS data is searched before external web sources when answering questions about the user's own information.
+Operavia data is searched before external web sources when answering questions about the user's own information.
 
 ## Data domains
 Core: users, profiles, workspaces, members, roles, permissions, tasks, projects, goals, notes, events, tags, attachments.
@@ -82,7 +77,9 @@ AI: ai_conversations, ai_messages, ai_memories, ai_sources, ai_actions, ai_appro
 
 Audit: audit_logs, security_events, sync_operations, devices.
 
-Domain modules are planned for Culinary, Career, Learning, Finance, Family, and Vehicles.
+Domain modules are Culinary and Inventory (restaurant/company operations).
+Career, Learning, Finance, Family, Vehicle and Automation were removed from
+planning on 2027-01-01.
 
 ## API boundary
 All API requests follow:
