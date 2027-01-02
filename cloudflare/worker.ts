@@ -3,10 +3,11 @@
  * wrangler.toml; secrets are set with `wrangler secret put`, never in repo.
  */
 import { handleApi, type D1Database } from "../lib/cloudflare/api";
+import type { R2BucketLike } from "../lib/cloudflare/modules-api";
 
 export interface Env {
   DB: D1Database;
-  DOCUMENTS: unknown; // R2 bucket, wired in slice C4
+  DOCUMENTS: R2BucketLike;
 }
 
 export default {
@@ -18,7 +19,7 @@ export default {
       });
     }
     if (url.pathname.startsWith("/api/")) {
-      return handleApi(env.DB, request);
+      return handleApi(env.DB, request, env.DOCUMENTS);
     }
     return new Response("Not found", { status: 404 });
   },

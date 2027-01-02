@@ -15,6 +15,7 @@ import {
 } from "./auth";
 import { roleHasPermission, ROLES, type Role } from "./permissions";
 import { handleInventoryApi } from "./inventory-api";
+import { handleModulesApi, type R2BucketLike } from "./modules-api";
 import type { PermissionAction } from "../permissions/actions";
 import type { ResourceType } from "../permissions/resources";
 
@@ -106,7 +107,11 @@ const WORK_RESOURCES: Record<string, { table: string; resource: ResourceType }> 
   notes: { table: "notes", resource: "note" },
 };
 
-export async function handleApi(db: D1Database, request: Request): Promise<Response> {
+export async function handleApi(
+  db: D1Database,
+  request: Request,
+  bucket: R2BucketLike | null = null,
+): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname.replace(/^\/api/, "");
   const method = request.method;
@@ -271,6 +276,13 @@ export async function handleApi(db: D1Database, request: Request): Promise<Respo
     return json(201, { invitation: { id, email, role, token } });
   }
 
+  if (
+    rest.startsWith("/documents") ||
+    rest.startsWith("/recipes") ||
+    rest.startsWith("/assistant")
+  ) {
+    return handleModulesApi(db, bucket, user, workspaceId, rest, method, body);
+  }
   if (rest.startsWith("/inventory")) {
     return handleInventoryApi(db, user, workspaceId, rest, method, body);
   }
