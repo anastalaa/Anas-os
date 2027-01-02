@@ -1,0 +1,15 @@
+# Operavia API on Cloudflare Workers (free tier).
+# Account/database ids are filled at deploy time (slice C6) by the owner;
+# no secrets belong in this file.
+name = "operavia-api"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "operavia"
+# database_id = "<filled at deploy time>"
+
+[[r2_buckets]]
+binding = "DOCUMENTS"
+bucket_name = "operavia-documents"
