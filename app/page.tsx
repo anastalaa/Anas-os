@@ -41,7 +41,7 @@ const modules = [
   {
     index: "06",
     title: "Inventory",
-    description: "Stock, movements and counts per department, with alerts and full audit. Slice 1 in construction.",
+    description: "Stock per department from signed movements, low-stock alerts and full audit.",
     tint: " glass-olive",
   },
   {

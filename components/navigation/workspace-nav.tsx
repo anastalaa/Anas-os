@@ -27,6 +27,7 @@ type IconName =
   | "note"
   | "doc"
   | "chef"
+  | "box"
   | "spark"
   | "users";
 
@@ -36,9 +37,10 @@ const ITEMS: NavItem[] = [
   { label: "Projects", segment: "projects", icon: "folder", mobile: false },
   { label: "Notes", segment: "notes", icon: "note", mobile: false },
   { label: "Documents", segment: "documents", icon: "doc", mobile: false },
-  { label: "Culinary", segment: "culinary", icon: "chef", mobile: true },
+  { label: "Inventory", segment: "inventory", icon: "box", mobile: true },
+  { label: "Culinary", segment: "culinary", icon: "chef", mobile: false },
   { label: "AI", segment: "assistant", icon: "spark", mobile: true },
-  { label: "Members", segment: "members", icon: "users", mobile: true },
+  { label: "Members", segment: "members", icon: "users", mobile: false },
 ];
 
 export function WorkspaceNav({ workspaceId }: { workspaceId: string }) {
@@ -140,6 +142,13 @@ function NavIcon({ name }: { name: IconName }) {
           <path d="M2.5 20h19" />
           <path d="M12 8.5V6" />
           <circle cx="12" cy="4.8" r="1.1" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case "box":
+      return (
+        <svg {...common}>
+          <path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5Z" />
+          <path d="m4 8.5 8 4.5 8-4.5M12 13v7" />
         </svg>
       );
     case "spark":
