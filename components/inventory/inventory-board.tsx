@@ -37,6 +37,12 @@ import {
   type ProductionPlan,
 } from "@/lib/inventory/production";
 import type { Ingredient } from "@/lib/culinary/recipe";
+import {
+  departmentReports,
+  filterByPeriod,
+  movementsToCsv,
+  topConsumedItems,
+} from "@/lib/inventory/report";
 
 export type DepartmentRow = { id: string; name: string; kind: string };
 export type ItemRow = {
@@ -168,6 +174,7 @@ export function InventoryBoard({
   const [prodRecipe, setProdRecipe] = useState("");
   const [prodDept, setProdDept] = useState("");
   const [prodServings, setProdServings] = useState("");
+  const [reportDays, setReportDays] = useState<string>("30");
 
   const levels = useMemo(() => computeStockLevels(movements), [movements]);
   const itemById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
@@ -200,6 +207,22 @@ export function InventoryBoard({
       lastPriceByItem: new Map(items.map((i) => [i.id, lastPurchasePriceCents(movements, i.id)])),
     });
   }, [selectedRecipe, prodServings, items, movements]);
+  const reportMovements = useMemo(
+    () => filterByPeriod(movements, reportDays === "all" ? null : Number(reportDays), new Date()),
+    [movements, reportDays],
+  );
+  const unitCostByItem = useMemo(
+    () => new Map(items.map((i) => [i.id, lastPurchasePriceCents(movements, i.id) ?? i.unit_cost_cents])),
+    [items, movements],
+  );
+  const reports = useMemo(
+    () => departmentReports(reportMovements, unitCostByItem),
+    [reportMovements, unitCostByItem],
+  );
+  const topConsumed = useMemo(
+    () => topConsumedItems(reportMovements, unitCostByItem),
+    [reportMovements, unitCostByItem],
+  );
   const lowCount = levels.filter((level) =>
     isLowStock(level.quantity, itemById.get(level.itemId)?.min_stock ?? 0),
   ).length;
@@ -494,6 +517,20 @@ export function InventoryBoard({
       setProdServings("");
       return null;
     });
+  }
+
+  function downloadCsv() {
+    const csv = movementsToCsv(
+      reportMovements,
+      new Map(items.map((i) => [i.id, i.name])),
+      new Map(departments.map((d) => [d.id, d.name])),
+    );
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `operavia-movements-${reportDays === "all" ? "all" : `${reportDays}d`}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
@@ -806,6 +843,71 @@ export function InventoryBoard({
             ))}
           </div>
         )}
+      </section>
+
+      <section className="glass" style={{ padding: 24, display: "grid", gap: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+          <h2 style={{ fontSize: 22, margin: 0 }}>Reports & optimization</h2>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {[
+              { value: "7", label: "7 days" },
+              { value: "30", label: "30 days" },
+              { value: "90", label: "90 days" },
+              { value: "all", label: "All" },
+            ].map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setReportDays(option.value)}
+                style={{
+                  padding: "8px 14px", borderRadius: 999, cursor: "pointer", fontWeight: 700,
+                  border: "1px solid var(--border, rgba(255,255,255,0.25))",
+                  background: reportDays === option.value ? "var(--accent, #c9a227)" : "transparent",
+                  color: reportDays === option.value ? "#14100a" : "inherit",
+                }}
+              >
+                {option.label}
+              </button>
+            ))}
+            <button className="btn-gold" type="button" onClick={downloadCsv}>Export CSV</button>
+          </div>
+        </div>
+        {reports.length === 0 ? (
+          <p style={{ color: "var(--muted)", margin: 0 }}>No movements in this period yet.</p>
+        ) : (
+          <div style={{ display: "grid", gap: 10 }}>
+            {reports.map((report) => (
+              <article key={report.departmentId} style={{ display: "grid", gap: 4 }}>
+                <strong>{deptById.get(report.departmentId)?.name ?? "Department"}</strong>
+                <p style={{ color: "var(--muted)", margin: 0, lineHeight: 1.6 }}>
+                  In {report.inQty} · consumed {report.outQty} (
+                  {report.consumptionValueCents === null ? "value unknown" : formatMad(report.consumptionValueCents)}) ·
+                  losses {report.lossQty} (
+                  {report.lossValueCents === null ? "value unknown" : formatMad(report.lossValueCents)}
+                  {report.lossRate !== null ? `, ${(report.lossRate * 100).toFixed(1)}% of outflow` : ""}) ·
+                  transfers in {report.transferInQty} / out {report.transferOutQty} ·
+                  adjustments {report.adjustmentQty}
+                </p>
+              </article>
+            ))}
+          </div>
+        )}
+        {topConsumed.length > 0 && (
+          <div style={{ display: "grid", gap: 6 }}>
+            <strong>Most consumed</strong>
+            {topConsumed.map((entry) => (
+              <p key={entry.itemId} style={{ margin: 0, color: "var(--muted)" }}>
+                {itemById.get(entry.itemId)?.name ?? "Item"} · {entry.quantity} {itemById.get(entry.itemId)?.unit} ·{" "}
+                {entry.valueCents === null ? "value unknown" : formatMad(entry.valueCents)}
+              </p>
+            ))}
+          </div>
+        )}
+        <p style={{ color: "var(--muted)", margin: 0, lineHeight: 1.6 }}>
+          Values use the last purchase price per item (fallback item cost);
+          where no real price exists the value stays unknown. Watch the loss
+          rate per department — it is where margin leaks.
+        </p>
       </section>
 
       <section>
